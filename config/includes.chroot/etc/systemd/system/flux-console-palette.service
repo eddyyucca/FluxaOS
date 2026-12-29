@@ -1,0 +1,17 @@
+[Unit]
+Description=Fluxa OS: palet warna brand untuk konsol (TTY)
+Documentation=https://os.fluxa.co.id
+DefaultDependencies=no
+After=systemd-vconsole-setup.service console-setup.service
+Before=getty@tty1.service getty.target
+ConditionPathExists=/dev/tty1
+ConditionPathExists=/etc/flux/vtrgb
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/setvtrgb /etc/flux/vtrgb
+RemainAfterExit=yes
+StandardOutput=null
+
+[Install]
+WantedBy=sysinit.target

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Tes boot ISO di QEMU (BIOS): boot -> login lewat serial -> jalankan perintah nova -> laporan.
+"""Tes boot ISO di QEMU (BIOS, atau UEFI dengan FIRMWARE=uefi): boot -> login lewat serial -> jalankan perintah flux -> laporan.
 
 Pemakaian: boot_test.py <iso> [report.txt] [boot_timeout_detik]
-Exit 0 hanya bila ISO benar-benar boot, login berhasil, dan `nova version` menampilkan "Fluxa OS".
+Exit 0 hanya bila ISO benar-benar boot, login berhasil, dan `flux version` menampilkan "Fluxa OS".
 """
 import json
 import os
@@ -25,8 +25,11 @@ MON = "/tmp/qemu-mon.sock"
 os.makedirs(SHOT_DIR, exist_ok=True)
 if os.path.exists(MON):
     os.remove(MON)
+FIRMWARE = os.environ.get("FIRMWARE", "bios")      # bios | uefi (OVMF, paket `ovmf`)
 cmd = ["qemu-system-x86_64", "-m", "2048", "-smp", "2", "-cdrom", iso, "-boot", "d", "-vga", "std",
        "-display", "none", "-serial", "stdio", "-monitor", f"unix:{MON},server,nowait", "-no-reboot"]
+if FIRMWARE == "uefi":
+    cmd += ["-bios", os.environ.get("OVMF", "/usr/share/ovmf/OVMF.fd")]
 cmd += ["-enable-kvm", "-cpu", "host"] if kvm else ["-cpu", "max"]
 
 t0 = time.time()
@@ -35,7 +38,7 @@ def out(msg):
     print(msg, flush=True)
     log.append(msg)
 
-out(f"== QEMU {'KVM' if kvm else 'TCG (tanpa KVM, lambat)'} | ISO {iso} ==")
+out(f"== QEMU {'KVM' if kvm else 'TCG (tanpa KVM, lambat)'} | {FIRMWARE.upper()} | ISO {iso} ==")
 p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 raw = bytearray()
 ANSI = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]|\r")
@@ -139,10 +142,13 @@ def run(command, timeout=120):
     return int(m.group(1)), body.strip()
 
 results = {}
-for name, c in [("version", "nova version"), ("osrel", "head -3 /etc/os-release"),
-                ("kernel", "uname -r"), ("perf", "nova perf --json"),
-                ("audit", "nova audit --json"), ("doctor", "nova doctor | head -20"),
-                ("installer", "nova-install --dry-run </dev/null | head -5")]:
+for name, c in [("version", "flux version"), ("osrel", "head -3 /etc/os-release"),
+                ("kernel", "uname -r"), ("perf", "flux perf --json"),
+                ("audit", "flux audit --json"), ("doctor", "flux doctor | head -20"),
+                ("info", "flux info --json"), ("help", "flux --help"), ("ports", "flux net ports --json"),
+                ("watch", "flux net watch --once --interval 0.5"), ("welcome", "flux welcome </dev/null"),
+                ("update", "flux update --dry-run"), ("completion", "complete -p flux"),
+                ("installer", "flux install --dry-run </dev/null | head -5")]:
     rc, body = run(c)
     results[name] = (rc, body)
     out(f"\n$ {c}   [exit {rc}]\n{body[:1500]}")
@@ -150,9 +156,12 @@ for name, c in [("version", "nova version"), ("osrel", "head -3 /etc/os-release"
 problems = []
 ver = results["version"]
 if ver[0] != 0 or "Fluxa OS" not in ver[1]:
-    problems.append("`nova version` tidak menampilkan 'Fluxa OS'")
+    problems.append("`flux version` tidak menampilkan 'Fluxa OS'")
+for name in ("info", "help", "ports", "audit", "watch", "welcome", "update", "completion"):
+    if results[name][0] != 0:
+        problems.append(f"`{name}` exit {results[name][0]}")
 if results["perf"][0] != 0:
-    problems.append("`nova perf` gagal")
+    problems.append("`flux perf` gagal")
 else:
     try:
         d = json.loads(re.search(r"\{.*\}", results["perf"][1], re.S).group(0))
@@ -163,4 +172,4 @@ else:
         out(f"(perf JSON tidak terbaca: {e})")
 
 send("poweroff\n")
-finish(1 if problems else 0, "; ".join(problems) or "ISO boot, login, dan perintah nova berjalan")
+finish(1 if problems else 0, "; ".join(problems) or "ISO boot, login, dan perintah flux berjalan")

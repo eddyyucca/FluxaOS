@@ -1,11 +1,11 @@
 name: Boot test ISO
 
-# Menguji ISO yang SUDAH dibangun (tanpa build ulang 9 menit). Isi run_id dari run "Build Nova ISO" yang sukses.
+# Menguji ISO yang SUDAH dibangun (tanpa build ulang 9 menit). Isi run_id dari run "Build Fluxa OS ISO" yang sukses.
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "ID run build yang artifact nova-iso-nya akan diuji"
+        description: "ID run build yang artifact fluxa-iso-nya akan diuji"
         required: true
       timeout:
         description: "Batas tunggu boot (detik)"
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: nova-iso
+          name: fluxa-iso
           path: out
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}

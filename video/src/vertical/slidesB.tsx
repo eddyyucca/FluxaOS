@@ -15,16 +15,16 @@ type Item = { at: number; kind: "cmd"; text: string } | { at: number; kind: "out
 
 const ok: Seg[] = [["[", C.ink3], [" OK ", C.green], ["] ", C.ink3]];
 const miss: Seg[] = [["[", C.ink3], ["MISS", C.red], ["] ", C.ink3]];
-// Keluaran `nova doctor` / `nova net check` nyata dari tes boot CI (angka latensi = contoh).
+// Keluaran `flux doctor` / `flux net check` nyata dari tes boot CI (angka latensi = contoh).
 const ITEMS: Item[] = [
-  { at: 10, kind: "cmd", text: "nova doctor" },
+  { at: 10, kind: "cmd", text: "flux doctor" },
   { at: 34, kind: "out", segs: [...ok, ["git      ", C.ink], ["2.43.0", C.ink3]] },
   { at: 40, kind: "out", segs: [...ok, ["docker   ", C.ink], ["29.1.3", C.ink3]] },
   { at: 46, kind: "out", segs: [...ok, ["python3  ", C.ink], ["3.12.3", C.ink3]] },
   { at: 52, kind: "out", segs: [...ok, ["tshark   ", C.ink], ["4.2.2", C.ink3]] },
   { at: 58, kind: "out", segs: [...ok, ["mtr      ", C.ink], ["0.95", C.ink3]] },
   { at: 64, kind: "out", segs: [...miss, ["kubectl", C.ink]] },
-  { at: 80, kind: "cmd", text: "nova net check" },
+  { at: 80, kind: "cmd", text: "flux net check" },
   { at: 104, kind: "out", segs: [...ok, ["1.1.1.1     ", C.white], [":443 ", C.ink3], ["12.4 ms", C.green]] },
   { at: 112, kind: "out", segs: [...ok, ["8.8.8.8     ", C.white], [":53  ", C.ink3], ["14.1 ms", C.green]] },
   { at: 120, kind: "out", segs: [...ok, ["fluxa.co.id ", C.white], [":443 ", C.ink3], ["21.7 ms", C.green]] },

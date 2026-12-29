@@ -14,14 +14,14 @@ const ok: Seg[] = [["[", C.ink3], [" OK ", C.green], ["] ", C.ink3]];
 const miss: Seg[] = [["[", C.ink3], ["MISS", C.red], ["] ", C.ink3]];
 
 const ITEMS: Item[] = [
-  { at: 18, kind: "cmd", text: "nova doctor" },
+  { at: 18, kind: "cmd", text: "flux doctor" },
   { at: 50, kind: "out", segs: [...ok, ["git       ", C.ink], ["git version 2.43.0", C.ink3]] },
   { at: 57, kind: "out", segs: [...ok, ["docker    ", C.ink], ["Docker version 29.1.3", C.ink3]] },
   { at: 64, kind: "out", segs: [...ok, ["python3   ", C.ink], ["Python 3.12.3", C.ink3]] },
   { at: 71, kind: "out", segs: [...ok, ["tshark    ", C.ink], ["TShark 4.2.2", C.ink3]] },
   { at: 78, kind: "out", segs: [...ok, ["mtr       ", C.ink], ["mtr 0.95", C.ink3]] },
   { at: 85, kind: "out", segs: [...miss, ["kubectl", C.ink]] },
-  { at: 112, kind: "cmd", text: "nova net check" },
+  { at: 112, kind: "cmd", text: "flux net check" },
   { at: 146, kind: "out", segs: [...ok, ["1.1.1.1", C.white], [":443       ", C.ink], ["12.4 ms", C.green]] },
   { at: 156, kind: "out", segs: [...ok, ["8.8.8.8", C.white], [":53        ", C.ink], ["14.1 ms", C.green]] },
   { at: 166, kind: "out", segs: [...ok, ["fluxa.co.id", C.white], [":443  ", C.ink], ["21.7 ms", C.green]] },

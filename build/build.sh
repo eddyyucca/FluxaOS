@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Dijalankan DI DALAM container (lihat Makefile). Membangun ISO Nova dari Ubuntu 24.04.
+# Dijalankan DI DALAM container (lihat Makefile: `make iso`). Membangun ISO Fluxa OS "Nova" dari Ubuntu 24.04.
 set -euo pipefail
 
-SRC=/nova
-WORK=/tmp/nova-build
+SRC=/flux
+WORK=/tmp/flux-build
 OUT=$SRC/out
 VERSION=$(cat "$SRC/VERSION")
 
@@ -32,13 +32,12 @@ lb config \
   --source false \
   --memtest none
 
-# Salin konfigurasi Nova (daftar paket, hooks, file branding)
+# Salin konfigurasi Fluxa OS (daftar paket, hooks, file branding)
 cp -a "$SRC/config/." config/
-# Pasang CLI `nova` ke dalam image
-mkdir -p config/includes.chroot/opt/nova
-cp -a "$SRC/cli/." config/includes.chroot/opt/nova/
-sed "s/@VERSION@/$VERSION/g" -i config/includes.chroot/etc/os-release \
-  config/includes.chroot/etc/issue config/includes.chroot/opt/nova/nova/__init__.py
+# CLI `flux` sebagai paket .deb; dipasang oleh hook 0100-flux-setup (dpkg -i)
+"$SRC/packaging/build-deb.sh" config/includes.chroot/tmp/flux-deb
+cp config/includes.chroot/tmp/flux-deb/flux_*_all.deb "$OUT/"
+sed "s/@VERSION@/$VERSION/g" -i config/includes.chroot/etc/os-release config/includes.chroot/etc/issue config/includes.chroot/etc/issue.net
 
 lb build 2>&1 | tee "$OUT/build.log"
 
@@ -74,6 +73,10 @@ menuentry "Fluxa OS $VERSION \"Nova\" (live, tampilan aman / nomodeset)" {
 }
 GRUBCFG
 echo "== grub.cfg =="; cat binary/boot/grub/grub.cfg
+
+# Daftar paket image (bahan SBOM, lihat tools/sbom.py)
+dpkg-query --admindir=chroot/var/lib/dpkg -W -f='${Package}\t${Version}\t${Architecture}\n' \
+  > "$OUT/fluxa-os-$VERSION-amd64.packages.tsv"
 
 ISO_OUT="$OUT/fluxa-os-$VERSION-amd64.iso"
 grub-mkrescue -o "$ISO_OUT" binary -- -volid "FLUXA_OS_$(echo "$VERSION" | tr . _)"

@@ -1,6 +1,8 @@
+import os as _os
+_os.environ["FLUX_LANG"] = "id"  # tes memakai teks Indonesia; tes English terpisah
 import io, json, unittest
 from contextlib import redirect_stdout
-from nova.cli import main, parse_ss
+from flux.cli import main, parse_ss
 
 
 class CliTest(unittest.TestCase):
@@ -24,9 +26,56 @@ class CliTest(unittest.TestCase):
         _, out = self.run_cli("info", "--json")
         self.assertIn("kernel", json.loads(out))
 
-    def test_update_dry_run_needs_root(self):
-        code, _ = self.run_cli("update", "--dry-run")
-        self.assertIn(code, (0, 1))
+    def test_update_dry_run_without_root(self):
+        code, out = self.run_cli("update", "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("[dry-run] apt-get update", out)
+
+    def test_version_flag(self):
+        with self.assertRaises(SystemExit) as cm, redirect_stdout(io.StringIO()) as buf:
+            main(["--version"])
+        self.assertEqual(cm.exception.code, 0)
+        self.assertIn("Fluxa OS", buf.getvalue())
+
+    def test_no_args_shows_health_card(self):
+        code, out = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertIn("FLUXA", out)
+        self.assertIn("Keamanan", out)
+        self.assertIn("flux --help", out)
+
+    def test_help_lists_signature_commands(self):
+        with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()) as buf:
+            main(["--help"])
+        for cmd in ("status", "why", "history", "undo", "harden", "get", "mirror"):
+            self.assertIn(cmd, buf.getvalue())
+
+    def test_doctor_text_suggests_apt_not_installer(self):
+        code, out = self.run_cli("doctor")
+        self.assertEqual(code, 0)
+        self.assertNotIn("flux install <tool>", out)
+
+    def test_parse_target(self):
+        from flux.cli import parse_target
+        self.assertEqual(parse_target("example.com"), ("example.com", 443))
+        self.assertEqual(parse_target("1.1.1.1:53"), ("1.1.1.1", 53))
+        self.assertEqual(parse_target("[::1]:22"), ("::1", 22))
+        self.assertEqual(parse_target("::1"), ("::1", 443))
+        with self.assertRaises(ValueError):
+            parse_target("host:99999")
+        with self.assertRaises(ValueError):
+            parse_target("host:abc")
+
+    def test_net_check_invalid_target(self):
+        import contextlib
+        with contextlib.redirect_stderr(io.StringIO()):
+            code, _ = self.run_cli("net", "check", "host:abc")
+        self.assertEqual(code, 2)
+
+    def test_welcome_non_interactive(self):
+        code, out = self.run_cli("welcome")
+        self.assertEqual(code, 0)
+        self.assertIn("flux doctor", out)
 
     def test_parse_ss(self):
         rows = parse_ss("tcp LISTEN 0 128 0.0.0.0:22 0.0.0.0:*\nudp UNCONN 0 0 [::]:53 [::]:*\n")

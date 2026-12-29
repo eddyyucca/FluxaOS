@@ -1,1 +1,1 @@
-# Konfigurasi Nova ada di /etc/zsh/zshrc dan /etc/nova/shell-common.sh
+# Konfigurasi Fluxa OS ada di /etc/zsh/zshrc dan /etc/flux/shell-common.sh

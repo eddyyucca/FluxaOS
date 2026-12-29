@@ -1,0 +1,63 @@
+# shellcheck shell=bash disable=SC2207
+# Tab-completion untuk `flux` (Fluxa OS). Juga dipakai zsh lewat bashcompinit.
+_flux() {
+  local cur prev cmd
+  cur=${COMP_WORDS[COMP_CWORD]}
+  prev=${COMP_WORDS[COMP_CWORD-1]}
+  cmd=${COMP_WORDS[1]}
+  if [ "$COMP_CWORD" -eq 1 ]; then
+    COMPREPLY=($(compgen -W "status fetch why history lang undo harden get mirror version banner info doctor net audit perf welcome install update --help --version" -- "$cur"))
+    return
+  fi
+  case $cmd in
+    net)
+      if [ "$COMP_CWORD" -eq 2 ]; then
+        COMPREPLY=($(compgen -W "ports check top watch dns path bench" -- "$cur"))
+        return
+      fi
+      case ${COMP_WORDS[2]} in
+        ports) COMPREPLY=($(compgen -W "--json" -- "$cur")) ;;
+        check) COMPREPLY=($(compgen -W "--json --timeout --id" -- "$cur")) ;;
+        dns) COMPREPLY=($(compgen -W "--server --timeout --json" -- "$cur")) ;;
+        path) COMPREPLY=($(compgen -W "--count --json" -- "$cur")) ;;
+        bench) COMPREPLY=($(compgen -W "--seconds --reverse --json" -- "$cur")) ;;
+        top) COMPREPLY=($(compgen -W "bandwidth process connections packets" -- "$cur")) ;;
+        watch) COMPREPLY=($(compgen -W "--interval --once" -- "$cur")) ;;
+      esac ;;
+    info|status|fetch) COMPREPLY=($(compgen -W "--json" -- "$cur")) ;;
+    perf) COMPREPLY=($(compgen -W "--json --check" -- "$cur")) ;;
+    why)
+      if [ "$COMP_CWORD" -eq 2 ]; then
+        local units
+        units=$(systemctl list-units --type=service --no-legend --plain 2>/dev/null | awk '{sub(/\.service$/,"",$1); print $1}')
+        COMPREPLY=($(compgen -W "ram $units" -- "$cur"))
+      else
+        COMPREPLY=($(compgen -W "--json --top" -- "$cur"))
+      fi ;;
+    history)
+      if [ "$COMP_CWORD" -eq 2 ]; then
+        COMPREPLY=($(compgen -W "list diff snapshot --since --json" -- "$cur"))
+      elif [ "${COMP_WORDS[2]}" = diff ]; then
+        COMPREPLY=($(compgen -f -- "${cur:-/etc/}"))
+      else
+        COMPREPLY=($(compgen -W "--since --limit --json --reason --quiet" -- "$cur"))
+      fi ;;
+    undo) COMPREPLY=($(compgen -W "--dry-run" -- "$cur")) ;;
+    harden) COMPREPLY=($(compgen -W "--apply --yes --rollback --json" -- "$cur")) ;;
+    get) COMPREPLY=($(compgen -W "kubectl helm terraform --list --remove --version" -- "$cur")) ;;
+    lang) COMPREPLY=($(compgen -W "id en --system" -- "$cur")) ;;
+    mirror) COMPREPLY=($(compgen -W "--apply --json" -- "$cur")) ;;
+    doctor) COMPREPLY=($(compgen -W "--json --strict" -- "$cur")) ;;
+    audit) COMPREPLY=($(compgen -W "--json --min" -- "$cur")) ;;
+    banner) COMPREPLY=($(compgen -W "--static" -- "$cur")) ;;
+    welcome) COMPREPLY=($(compgen -W "--live" -- "$cur")) ;;
+    update) COMPREPLY=($(compgen -W "--dry-run" -- "$cur")) ;;
+    install)
+      if [ "$prev" = "--firmware" ]; then
+        COMPREPLY=($(compgen -W "auto bios uefi" -- "$cur"))
+      else
+        COMPREPLY=($(compgen -W "--dry-run --force --target --firmware --config --help" -- "$cur"))
+      fi ;;
+  esac
+}
+complete -F _flux flux

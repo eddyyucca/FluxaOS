@@ -53,7 +53,7 @@ export const InstallScene: React.FC<{ lang?: Lang }> = ({ lang = "en" }) => {
             opacity: reveal(frame, 20, 22),
           }}
         >
-          <span style={{ color: C.cyan }}>$ </span>sudo nova-install
+          <span style={{ color: C.cyan }}>$ </span>sudo flux install
         </div>
         <div
           style={{
@@ -89,7 +89,7 @@ export const InstallScene: React.FC<{ lang?: Lang }> = ({ lang = "en" }) => {
           <div style={{ fontFamily: heading, fontWeight: 700, fontSize: 44, color: C.cyan, marginBottom: 26 }}>
             FLUXA OS
             <span style={{ fontFamily: mono, fontWeight: 400, fontSize: 24, color: C.ink3, marginLeft: 18 }}>
-              nova-install
+              flux install
             </span>
           </div>
           {t.installSteps.map(([name, desc], i) => {

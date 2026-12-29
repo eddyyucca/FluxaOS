@@ -1,0 +1,12 @@
+[Unit]
+Description=Fluxa OS: catat perubahan /etc (flux history)
+Documentation=https://os.fluxa.co.id
+ConditionPathExists=/usr/bin/flux
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flux history snapshot --quiet --reason "timer per jam"
+Nice=10
+IOSchedulingClass=idle
+# Perbarui kartu kesehatan yang ditampilkan MOTD (cache di /run, hilang saat reboot)
+ExecStartPost=-/usr/bin/flux status --save --quiet

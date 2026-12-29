@@ -1,4 +1,4 @@
-name: Build Nova ISO
+name: Build Fluxa OS ISO
 
 on:
   push:
@@ -20,16 +20,43 @@ jobs:
       - name: Shellcheck
         run: |
           sudo apt-get update && sudo apt-get install -y shellcheck
-          shellcheck -S warning build/build.sh config/hooks/*.chroot config/includes.chroot/etc/update-motd.d/00-nova
+          shellcheck -S warning build/build.sh config/hooks/*.chroot config/includes.chroot/etc/update-motd.d/00-flux config/includes.chroot/etc/profile.d/flux.sh config/includes.chroot/etc/flux/welcome.sh tests/smoke.sh packaging/build-deb.sh packaging/files/flux.bash-completion
+
+  smoke:
+    # Setiap perintah flux dijalankan di rootfs Ubuntu 24.04 + paket Fluxa OS (tanpa membangun ISO)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke test semua perintah flux
+        run: make smoke
+
+  install-test:
+    # Instalasi SUNGGUHAN ke disk virtual (BIOS + UEFI) dari rootfs Fluxa OS, lalu boot hasilnya di QEMU
+    # dengan perangkat ala VirtualBox (SATA/AHCI + e1000) sampai login. Tanpa membangun ISO.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instal ke disk virtual (BIOS + UEFI)
+        run: make install-test
+      - name: Pasang QEMU + OVMF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 ovmf
+          sudo chmod 666 /dev/kvm 2>/dev/null || true
+          sudo chown "$USER" out/*.img
+      - name: Boot disk terpasang sampai login (BIOS)
+        run: python3 tests/boot_installed.py out/fluxa-bios.img bios 900
+      - name: Boot disk terpasang sampai login (UEFI)
+        run: python3 tests/boot_installed.py out/fluxa-uefi.img uefi 900
 
   iso:
     # ISO hanya dibangun untuk tag rilis (v*) atau dijalankan manual
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-    needs: test
+    needs: [test, smoke, install-test]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    permissions:
-      contents: write   # untuk membuat GitHub Release
     steps:
       - uses: actions/checkout@v4
 
@@ -44,47 +71,110 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nova-iso
+          name: fluxa-iso
           path: |
             out/*.iso
             out/*.sha256
+            out/*.deb
+            out/*.packages.tsv
             out/build.log
           retention-days: 14
 
-      - name: Buat GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            out/*.iso
-            out/*.sha256
-          generate_release_notes: true
-
   boot-test:
-    # Membuktikan ISO benar-benar boot (QEMU, BIOS), login lewat serial, dan perintah nova berjalan
+    # Membuktikan ISO benar-benar boot (QEMU, BIOS dan UEFI), login lewat serial, dan perintah flux berjalan
     needs: iso
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: nova-iso
+          name: fluxa-iso
           path: out
-      - name: Pasang QEMU
+      - name: Pasang QEMU + OVMF
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf
           sudo chmod 666 /dev/kvm 2>/dev/null || true
-      - name: Boot ISO di QEMU
+      - name: Boot ISO di QEMU (${{ matrix.firmware }})
         env:
           SHOT_DIR: shots
+          FIRMWARE: ${{ matrix.firmware }}
         run: python3 tests/boot_test.py out/fluxa-os-*-amd64.iso boot-report.txt 1200
       - name: Simpan laporan
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: boot-report
+          name: boot-report-${{ matrix.firmware }}
           path: |
             boot-report.txt
             shots/*.png
+
+  install-e2e:
+    # Boot ISO -> flux install --config ke disk kosong -> boot dari disk -> login -> flux berjalan
+    needs: iso
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxa-iso
+          path: out
+      - name: Pasang QEMU + OVMF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils ovmf
+          sudo chmod 666 /dev/kvm 2>/dev/null || true
+      - name: Instal end-to-end (${{ matrix.firmware }})
+        env:
+          FIRMWARE: ${{ matrix.firmware }}
+        run: python3 tests/install_e2e.py out/fluxa-os-*-amd64.iso install-report.txt 1500
+      - name: Simpan laporan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-report-${{ matrix.firmware }}
+          path: install-report.txt
+
+  release:
+    # Rilis HANYA bila ISO terbukti boot dan terpasang (BIOS + UEFI). Artefak ditandatangani (Sigstore) + SBOM.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [iso, boot-test, install-e2e]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # membuat GitHub Release
+      id-token: write   # tanda tangan keyless Sigstore (cosign)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluxa-iso
+          path: out
+      - name: SBOM (SPDX 2.3) dari daftar paket image
+        run: |
+          for f in out/*.packages.tsv; do python3 tools/sbom.py "$f" > "${f%.packages.tsv}.spdx.json"; done
+      - uses: sigstore/cosign-installer@v3
+      - name: Tanda tangani artefak
+        run: |
+          for f in out/*.iso out/*.deb out/*.spdx.json; do
+            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+          done
+      - name: Buat GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/*.iso
+            out/*.sha256
+            out/*.deb
+            out/*.spdx.json
+            out/*.sigstore.json
+          generate_release_notes: true

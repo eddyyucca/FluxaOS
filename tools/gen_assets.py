@@ -78,20 +78,20 @@ def demo():
     p = [("eddy", C["cyan"]), ("@", C["gray"]), ("fluxa", C["magenta"]), (" ~ ", C["yellow"]), ("❯ ", C["green"])]
     ok = [(" OK ", C["green"])]
     lines = [
-        ("cmd", p, "nova doctor", 0.9),
+        ("cmd", p, "flux doctor", 0.9),
         ("out", [("[", C["gray"]), (" OK ", C["green"]), ("] ", C["gray"]), ("git      ", C["fg"]), ("git version 2.43.0", C["gray"])], None, 0.15),
         ("out", [("[", C["gray"]), (" OK ", C["green"]), ("] ", C["gray"]), ("docker   ", C["fg"]), ("Docker version 27.x", C["gray"])], None, 0.15),
         ("out", [("[", C["gray"]), (" OK ", C["green"]), ("] ", C["gray"]), ("tshark   ", C["fg"]), ("TShark 4.2", C["gray"])], None, 0.15),
         ("out", [("[", C["gray"]), ("MISS", C["red"]), ("] ", C["gray"]), ("kubectl  ", C["fg"]), ("", C["gray"])], None, 0.9),
-        ("cmd", p, "nova net check", 0.9),
+        ("cmd", p, "flux net check", 0.9),
         ("out", [("[", C["gray"]), (" OK ", C["green"]), ("] ", C["gray"]), ("1.1.1.1:443  ", C["fg"]), ("12.4 ms", C["green"])], None, 0.15),
         ("out", [("[", C["gray"]), (" OK ", C["green"]), ("] ", C["gray"]), ("8.8.8.8:53   ", C["fg"]), ("14.1 ms", C["green"])], None, 0.15),
         ("out", [("[", C["gray"]), (" OK ", C["green"]), ("] ", C["gray"]), ("fluxa.co.id:443  ", C["fg"]), ("21.7 ms", C["green"])], None, 0.9),
-        ("cmd", p, "nova net ports", 0.9),
+        ("cmd", p, "flux net ports", 0.9),
         ("out", [("PROTO ", C["cyan"]), ("STATE     ", C["cyan"]), ("ADDRESS             ", C["cyan"]), ("PORT", C["cyan"])], None, 0.12),
         ("out", [("tcp   ", C["blue"]), ("LISTEN    ", C["fg"]), ("0.0.0.0             ", C["yellow"]), ("22", C["fg"])], None, 0.12),
         ("out", [("tcp   ", C["blue"]), ("LISTEN    ", C["fg"]), ("127.0.0.1           ", C["green"]), ("5432", C["fg"])], None, 0.9),
-        ("cmd", p, "nova audit", 0.9),
+        ("cmd", p, "flux audit", 0.9),
         ("out", [("Skor  ", C["fg"]), ("82/100", C["green"]), ("  nilai ", C["fg"]), ("B", C["green"])], None, 0.12),
         ("out", [("[", C["gray"]), (" OK ", C["green"]), ("] ", C["gray"]), ("Firewall (ufw)    ", C["fg"]), ("aktif", C["gray"])], None, 0.12),
         ("out", [("[", C["gray"]), ("WARN", C["yellow"]), ("] ", C["gray"]), ("Login SSH dengan password", C["fg"])], None, 0.12),
@@ -132,7 +132,7 @@ def demo():
                 f'begin="loop.begin+{t0:.2f}s" dur="{cycle - t0:.2f}s"/></rect></clipPath>'
                 f'<g clip-path="url(#{cid})"><text x="{left}" y="{y}" font-family="{FONT}" font-size="14" xml:space="preserve">'
                 f'{tspans}<tspan fill="{C["fg"]}">{esc(cmd)}</tspan></text></g>')
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Demo terminal Fluxa OS: nova doctor, nova net check, nova net ports">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Demo terminal Fluxa OS: flux doctor, flux net check, flux net ports">
   <rect width="{w}" height="{h}" rx="12" fill="{C["bg"]}"/>
   <path d="M0 12a12 12 0 0 1 12-12h{w - 24}a12 12 0 0 1 12 12v24H0z" fill="{C["bar"]}"/>
   <circle cx="22" cy="18" r="6" fill="#ff5f56"/><circle cx="42" cy="18" r="6" fill="#ffbd2e"/><circle cx="62" cy="18" r="6" fill="#27c93f"/>
@@ -173,7 +173,7 @@ def installer():
   <rect width="{w}" height="{h}" rx="12" fill="{C["bg"]}"/>
   <rect x="0" y="0" width="{w}" height="36" rx="12" fill="{C["bar"]}"/><rect x="0" y="20" width="{w}" height="16" fill="{C["bar"]}"/>
   <circle cx="22" cy="18" r="6" fill="#ff5f56"/><circle cx="42" cy="18" r="6" fill="#ffbd2e"/><circle cx="62" cy="18" r="6" fill="#27c93f"/>
-  <text x="{w / 2}" y="23" text-anchor="middle" font-family="{FONT}" font-size="12" fill="{C["gray"]}">nova-install</text>
+  <text x="{w / 2}" y="23" text-anchor="middle" font-family="{FONT}" font-size="12" fill="{C["gray"]}">flux install</text>
   <rect width="0" height="0"><animate id="loop" attributeName="x" from="0" to="0" begin="0s;loop.end+0.8s" dur="{cyc}s"/></rect>
   <text x="48" y="74" font-family="{FONT}" font-size="22" font-weight="bold" fill="url(#bar)">FLUXA OS</text>
   <text x="190" y="74" font-family="{FONT}" font-size="13" fill="{C["magenta"]}">by Fluxa Tritama Indonesia</text>

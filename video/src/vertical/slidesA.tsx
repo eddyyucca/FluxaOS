@@ -231,8 +231,8 @@ export const SCommands: React.FC<P> = ({ lang }) => {
             >
               <div style={{ fontFamily: mono, fontWeight: 600, fontSize: 48 }}>
                 <span style={{ color: C.green }}>❯ </span>
-                <span style={{ color: C.cyan }}>nova</span>
-                <span style={{ color: C.ink }}> {cmd.replace("nova ", "")}</span>
+                <span style={{ color: C.cyan }}>flux</span>
+                <span style={{ color: C.ink }}> {cmd.replace("flux ", "")}</span>
               </div>
               <div style={{ marginTop: 6, paddingLeft: 44, fontFamily: body, fontSize: 30, color: C.ink3 }}>{d}</div>
             </div>
@@ -243,7 +243,7 @@ export const SCommands: React.FC<P> = ({ lang }) => {
   );
 };
 
-// Layar sambutan asli (`nova welcome`), disalin dari keluaran perintahnya di lebar 80 kolom.
+// Layar sambutan asli (`flux welcome`), disalin dari keluaran perintahnya di lebar 80 kolom.
 const LOGO_ASCII = [
   " _____  _      _   _ __  __    _    ",
   "|  ___|| |    | | | |\\ \\/ /   / \\   ",
@@ -251,15 +251,15 @@ const LOGO_ASCII = [
   "|  _|  | |___ | |_| | /  \\  / ___ \\ ",
   "|_|    |_____| \\___/ /_/\\_\\/_/   \\_\\",
 ];
-// Isi kotak `nova welcome` (tanpa karakter bingkai; bingkai digambar dengan border CSS agar garisnya menyambung).
+// Isi kotak `flux welcome` (tanpa karakter bingkai; bingkai digambar dengan border CSS agar garisnya menyambung).
 const WELCOME: [string, string][][] = [
   [["Welcome to Fluxa OS 0.1.0 “Nova”", C.cyan], ["  -  by Fluxa Tritama Indonesia", C.violet]],
   [],
-  [["nova doctor", C.cyan], ["       check your dev / DevOps / network toolchain", C.ink]],
-  [["nova audit", C.cyan], ["        server security score + advice", C.ink]],
-  [["nova net watch", C.cyan], ["    live network dashboard", C.ink]],
-  [["nova net check", C.cyan], ["    check DNS + TCP connectivity", C.ink]],
-  [["nova --help", C.cyan], ["       all commands", C.ink]],
+  [["flux doctor", C.cyan], ["       check your dev / DevOps / network toolchain", C.ink]],
+  [["flux audit", C.cyan], ["        server security score + advice", C.ink]],
+  [["flux net watch", C.cyan], ["    live network dashboard", C.ink]],
+  [["flux net check", C.cyan], ["    check DNS + TCP connectivity", C.ink]],
+  [["flux --help", C.cyan], ["       all commands", C.ink]],
   [],
   [["Official: https://fluxa.co.id    Download & docs: https://os.fluxa.co.id", C.ink3]],
 ];

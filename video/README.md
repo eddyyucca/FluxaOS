@@ -6,9 +6,9 @@ Video brand ~41 detik (1920x1080, 30 fps) dengan Remotion + three.js (3D). Teks 
 |---|---|---|
 | Intro | Logo Fluxa 3D tersusun dari 8 segitiga | three.js |
 | Positioning | Pesan utama + logo 3D | three.js |
-| Terminal | `nova doctor` dan `nova net check` (keluaran asli dari tes boot CI) | CSS 3D |
+| Terminal | `flux doctor` dan `flux net check` (keluaran asli dari tes boot CI) | CSS 3D |
 | Audit | Gauge skor keamanan, segmen 3D menyala satu per satu | three.js |
-| Network | Dashboard `nova net watch` sebagai batang 3D bergulir | three.js |
+| Network | Dashboard `flux net watch` sebagai batang 3D bergulir | three.js |
 | Install | Langkah installer menyala berurutan | CSS 3D |
 | Outro | `os.fluxa.co.id` + logo Fluxa Tritama Indonesia | three.js |
 

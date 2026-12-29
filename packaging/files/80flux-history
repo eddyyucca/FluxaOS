@@ -1,0 +1,4 @@
+// Fluxa OS: snapshot /etc sebelum dan sesudah dpkg, agar `flux history` menunjukkan apa yang diubah
+// oleh pemasangan paket dan `flux undo` bisa mengembalikannya. Gagal di sini tidak menggagalkan apt.
+DPkg::Pre-Invoke { "[ -x /usr/bin/flux ] && /usr/bin/flux history snapshot --quiet --reason 'sebelum apt' || true"; };
+DPkg::Post-Invoke { "[ -x /usr/bin/flux ] && /usr/bin/flux history snapshot --quiet --reason 'sesudah apt' || true"; };

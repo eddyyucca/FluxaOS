@@ -10,12 +10,12 @@ Semua klaim di sini dipisahkan antara **fakta (sudah terbukti)** dan **rencana (
 
 | Area | Status | Bukti |
 |---|---|---|
-| CLI `nova` (doctor, info, net, audit, welcome, update) | Berjalan | 19 unit test lulus, CI hijau |
-| Installer `nova-install` | Logika teruji, **belum pernah menyentuh disk** | Hanya `--dry-run` + unit test |
+| CLI `flux` (status, fetch, why, history, undo, harden, get, mirror, lang, net, audit, perf, doctor, install, update) | Berjalan, dua bahasa (id/en) | 72 unit test + `make smoke` (setiap perintah dijalankan di rootfs Ubuntu 24.04 + paket Fluxa OS) |
+| Installer `flux install` (Cepat/Kustom/`--config`; BIOS: MBR; UEFI: GPT + ESP) | Logika teruji; instalasi sungguhan ke disk virtual + boot di QEMU dijalankan CI (`install-test`) | `--dry-run` + unit test + smoke; hasil CI pertama di repo FluxaOS |
 | Build ISO | **Berjalan** (1,4 GB), 11 percobaan CI untuk sampai sini | Run CI hijau |
-| Boot ISO (BIOS, QEMU) | **Terbukti**: login, `nova *` berjalan, boot systemd 5,9 s, 16 layanan | `tests/boot_test.py` di CI |
+| Boot ISO (BIOS, QEMU) | **Terbukti**: login, `flux *` berjalan, boot systemd 5,9 s, 16 layanan | `tests/boot_test.py` di CI |
 | ISO hybrid (USB) + boot UEFI | ISO dibuat dengan `grub-mkrescue` (BIOS+UEFI hybrid); **belum diuji** di UEFI/USB | Hanya BIOS yang diuji |
-| RAM idle | 327 MB di sesi live (target 150); belum diukur di sistem terpasang | `nova perf` |
+| RAM idle | 327 MB di sesi live (target 150); belum diukur di sistem terpasang | `flux perf` |
 | Halaman `os.fluxa.co.id` | Siap di `site/`, **belum dipublikasikan** | Perlu aktivasi Pages + DNS |
 
 ### Temuan terpenting dari proses build
@@ -49,9 +49,9 @@ Tiga pilar (urut dari dampak terbesar):
 
 | Pilar | Janji | Pembeda nyata |
 |---|---|---|
-| **1. Aman dan bisa dibuktikan** | Instalasi baru langsung skor audit tinggi; rilis bertanda tangan + SBOM | `nova audit/harden`, ISO tertanda, bawaan tanpa konfigurasi |
-| **2. Dikelola sebagai kode** | Satu berkas menjelaskan seluruh mesin | `nova apply` deklaratif di atas apt, tanpa belajar bahasa baru seperti Nix |
-| **3. Jaringan sebagai warga kelas satu** | Diagnosa jaringan tanpa merakit 10 tool | `nova net` (watch, dns, path, bench, scan) + riwayat latensi lokal |
+| **1. Aman dan bisa dibuktikan** | Instalasi baru langsung skor audit tinggi; rilis bertanda tangan + SBOM | `flux audit/harden`, ISO tertanda, bawaan tanpa konfigurasi |
+| **2. Dikelola sebagai kode** | Satu berkas menjelaskan seluruh mesin | `flux apply` deklaratif di atas apt, tanpa belajar bahasa baru seperti Nix |
+| **3. Jaringan sebagai warga kelas satu** | Diagnosa jaringan tanpa merakit 10 tool | `flux net` (watch, dns, path, bench, scan) + riwayat latensi lokal |
 
 Ditambah satu pembeda lokal yang tidak bisa ditiru distro global: **dokumentasi dua bahasa
 (Indonesia/Inggris), mirror paket di Indonesia, dan default WIB/WITA/WIT**.
@@ -68,22 +68,22 @@ Skala: dampak (1-5) dan upaya (S/M/L). Tidak semua fitur layak dikerjakan; yang 
 |---|---|---|---|---|
 | A1 | **Ganti mesin build** dari live-build 3.0 ke pipeline modern (lihat 4.1) | 5 | M | Membuka UEFI dan hybrid USB |
 | A2 | **Tes boot otomatis di CI** (QEMU + OVMF) | 5 | M | Mengubah “mungkin jalan” menjadi “terbukti jalan” |
-| A3 | **Tes E2E installer** di QEMU: boot ISO, `nova-install --config`, reboot, login, `nova doctor` | 5 | M | Satu-satunya cara aman menguji perintah yang menghapus disk |
-| A4 | Mode **tanpa pengawasan**: `nova-install --config install.yaml` | 5 | S | Juga memungkinkan A3 dan otomasi fleet |
-| A5 | **UEFI + BIOS**, GPT, partisi ESP | 5 | M | Wajib untuk perangkat modern |
-| A6 | **Anggaran runtime**: RAM idle < 150 MB, layanan < 25, waktu boot; gagal CI bila terlampaui (`nova perf`) | 4 | S | Membuat “ringan” menjadi angka. Ukuran ISO tidak dibatasi (praktisnya < 2 GB agar muat di GitHub Releases) |
+| A3 | **Tes E2E installer** di QEMU: boot ISO, `flux install --config`, reboot, login, `flux doctor` | 5 | M | Satu-satunya cara aman menguji perintah yang menghapus disk |
+| A4 | Mode **tanpa pengawasan**: `flux install --config install.yaml` | 5 | S | Juga memungkinkan A3 dan otomasi fleet |
+| A5 | **UEFI + BIOS**, GPT, partisi ESP | 5 | M | Kode installer sudah ada; tinggal diuji E2E (A3) |
+| A6 | **Anggaran runtime**: RAM idle < 150 MB, layanan < 25, waktu boot; gagal CI bila terlampaui (`flux perf`) | 4 | S | Membuat “ringan” menjadi angka. Ukuran ISO tidak dibatasi (praktisnya < 2 GB agar muat di GitHub Releases) |
 | A7 | **ISO hybrid** untuk USB | 4 | S | Datang dari A1 |
 
 ### B. Pembeda inti
 
 | # | Item | Dampak | Upaya | Mengapa berbeda |
 |---|---|---|---|---|
-| B1 | **`nova apply`**: `/etc/fluxa/system.yaml` (paket, layanan, firewall, user, kunci SSH, sysctl) dengan `nova diff` dan `--dry-run` | 5 | L | cloud-init hanya sekali saat boot; Ansible butuh mesin kontrol. Ini deklaratif **di dalam** host |
-| B2 | **Snapshot + rollback**: root btrfs, snapshot otomatis sebelum `nova update`, entri GRUB untuk kembali | 5 | L | Update server yang bisa dibatalkan; Ubuntu standar tidak punya |
-| B3 | **`nova harden`**: terapkan perbaikan hasil `nova audit` dengan pratinjau diff, profil (dasar, CIS-like) | 5 | M | Audit saja memberi tahu; harden memperbaiki, aman dan dapat dibatalkan |
-| B4 | **`nova fleet`**: jalankan `audit`/`doctor` ke banyak host via SSH paralel, tabel skor gabungan | 4 | S | Tanpa agen. `--json` sudah ada, tinggal agregasi |
-| B5 | **`nova net` diperluas**: `dns` (rantai resolver + waktu), `path` (mtr + MTU path), `bench` (iperf3 terpandu), `history` (latensi/packet-loss disimpan lokal) | 4 | M | “Cockpit” jaringan; ceruk yang jelas untuk engineer jaringan |
-| B6 | **Repo APT Fluxa** + `nova get <tool>` (kubectl, helm, terraform, k9s, dan lainnya, hash dipin dan ditandatangani) | 4 | L | Tool vendor yang tidak ada di Ubuntu, terverifikasi |
+| B1 | **`flux apply`**: `/etc/fluxa/system.yaml` (paket, layanan, firewall, user, kunci SSH, sysctl) dengan `flux diff` dan `--dry-run` | 5 | L | cloud-init hanya sekali saat boot; Ansible butuh mesin kontrol. Ini deklaratif **di dalam** host |
+| B2 | **Snapshot + rollback**: root btrfs, snapshot otomatis sebelum `flux update`, entri GRUB untuk kembali | 5 | L | Update server yang bisa dibatalkan; Ubuntu standar tidak punya |
+| B3 | **`flux harden`**: terapkan perbaikan hasil `flux audit` dengan pratinjau diff, profil (dasar, CIS-like) | 5 | M | Audit saja memberi tahu; harden memperbaiki, aman dan dapat dibatalkan |
+| B4 | **`flux fleet`**: jalankan `audit`/`doctor` ke banyak host via SSH paralel, tabel skor gabungan | 4 | S | Tanpa agen. `--json` sudah ada, tinggal agregasi |
+| B5 | **`flux net` diperluas**: `dns` (rantai resolver + waktu), `path` (mtr + MTU path), `bench` (iperf3 terpandu), `history` (latensi/packet-loss disimpan lokal) | 4 | M | “Cockpit” jaringan; ceruk yang jelas untuk engineer jaringan |
+| B6 | **Repo APT Fluxa** + `flux get <tool>` (kubectl, helm, terraform, k9s, dan lainnya, hash dipin dan ditandatangani) | 4 | L | Tool vendor yang tidak ada di Ubuntu, terverifikasi |
 | B7 | **Rilis bertanda tangan + SBOM** (cosign/minisign, syft) + upaya build reproducible | 4 | M | Rantai pasok jadi fitur, bukan klaim |
 
 ### C. Jangkauan (adopsi)
@@ -149,13 +149,14 @@ Setiap tahap berakhir dengan sesuatu yang **dapat didemonstrasikan dan diuji oto
 - [x] Tes boot otomatis di CI (A2)
 - [ ] Tes boot UEFI (OVMF) di CI
 - [ ] Hemat RAM idle: tinjau `fail2ban`, `unattended-upgrades`, `networkd-dispatcher` (daemon Python ±90 MB total)
-- [ ] Ukur dan publikasikan jejak runtime dengan `nova perf`: RAM idle, layanan berjalan, waktu boot (A6)
+- [ ] Ukur dan publikasikan jejak runtime dengan `flux perf`: RAM idle, layanan berjalan, waktu boot (A6)
 
 **Kriteria selesai:** CI menyatakan “ISO boot dan menampilkan prompt login” di setiap push ke `main`.
 
 ### v0.2 — “Fondasi” (A1, A3–A5, A7, C1, C2, B7)
 - [ ] Pipeline build sendiri (UEFI + BIOS + hybrid)
-- [ ] Installer: UEFI/GPT, mode `--config`, tes E2E di QEMU
+- [x] Installer: UEFI/GPT + ESP
+- [ ] Installer: mode `--config`, tes E2E di QEMU (BIOS dan UEFI)
 - [ ] Image cloud qcow2 + image container + rootfs WSL
 - [ ] Rilis bertanda tangan + SBOM
 - [ ] Pindah ke katalog string i18n (4.3)
@@ -163,17 +164,17 @@ Setiap tahap berakhir dengan sesuatu yang **dapat didemonstrasikan dan diuji oto
 **Kriteria selesai:** tes E2E lulus untuk BIOS **dan** UEFI; image cloud boot dengan cloud-init.
 
 ### v0.3 — “Pembeda” (B1–B4)
-- [ ] `nova apply` / `nova diff` (deklaratif) + skema YAML terdokumentasi
+- [ ] `flux apply` / `flux diff` (deklaratif) + skema YAML terdokumentasi
 - [ ] Root btrfs + snapshot otomatis + rollback dari GRUB
-- [ ] `nova harden` dengan pratinjau, profil dasar
-- [ ] `nova fleet`
+- [ ] `flux harden` dengan pratinjau, profil dasar
+- [ ] `flux fleet`
 
-**Kriteria selesai:** instalasi baru + `nova harden` ⇒ skor audit ≥ 90; `nova update` yang rusak bisa di-rollback
+**Kriteria selesai:** instalasi baru + `flux harden` ⇒ skor audit ≥ 90; `flux update` yang rusak bisa di-rollback
 dalam satu reboot, diuji otomatis.
 
 ### v0.4 — “Jaringan dan ekosistem” (B5, B6, C3, C4)
-- [ ] `nova net dns/path/bench/history`
-- [ ] Repo APT Fluxa + `nova get`
+- [ ] `flux net dns/path/bench/history`
+- [ ] Repo APT Fluxa + `flux get`
 - [ ] ARM64
 - [ ] Situs dokumentasi dua bahasa
 
@@ -187,10 +188,10 @@ dalam satu reboot, diuji otomatis.
 | Metrik | Target | Cara ukur |
 |---|---|---|
 | Ukuran ISO | Tidak dibatasi (praktis < 2 GB untuk GitHub Releases) | Hanya dicatat per rilis |
-| RAM idle (server kosong) | < 150 MB | `nova perf` di QEMU, CI gagal bila lebih |
-| Layanan berjalan saat idle | < 25 | `nova perf` di QEMU |
+| RAM idle (server kosong) | < 150 MB | `flux perf` di QEMU, CI gagal bila lebih |
+| Layanan berjalan saat idle | < 25 | `flux perf` di QEMU |
 | Waktu boot sampai login | < 15 detik (VM) | `systemd-analyze` di CI |
-| Skor `nova audit` instalasi baru | ≥ 90 | tes E2E |
+| Skor `flux audit` instalasi baru | ≥ 90 | tes E2E |
 | Tes installer E2E | 100% lulus (BIOS dan UEFI) | CI |
 | Waktu instalasi | < 5 menit di VM | tes E2E |
 | Cakupan tes unit | naik tiap rilis | CI |

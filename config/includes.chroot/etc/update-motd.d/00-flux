@@ -1,0 +1,9 @@
+#!/bin/sh
+# MOTD Fluxa OS: shuriken + detail sistem ala neofetch (flux fetch). Cepat: hanya membaca /proc, /sys
+# dan cache kesehatan /run/flux/status.json (diperbarui timer flux-snapshot), jadi tidak memperlambat login.
+if command -v flux >/dev/null 2>&1; then
+  FORCE_COLOR=1 COLUMNS=100 flux fetch 2>/dev/null
+else
+  . /etc/os-release; echo "$PRETTY_NAME - by Fluxa Tritama Indonesia"
+fi
+printf '\n  \033[38;5;244mflux · flux why · flux history · flux --help\033[0m\n\n'

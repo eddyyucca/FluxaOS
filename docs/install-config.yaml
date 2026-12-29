@@ -1,0 +1,20 @@
+# Contoh config instalasi tanpa interaksi Fluxa OS.
+# Pemakaian (dari sesi live):  sudo flux install --config install.yaml
+# Uji dulu tanpa menyentuh disk: flux install --dry-run --config install.yaml
+#
+# Format: `kunci: nilai`, satu per baris. Nilai berisi spasi atau '#' harus diberi tanda kutip.
+
+disk: /dev/vda
+confirm_erase: vda          # WAJIB sama dengan nama disk: pengaman, seluruh isi disk DIHAPUS
+hostname: fluxa-01
+user: admin
+# Pilih satu. Hash disarankan (buat dengan: openssl passwd -6):
+password_hash: "$6$ganti.ini$..."
+# password: "minimal-8-karakter"
+ssh_key: "ssh-ed25519 AAAA... admin@laptop"   # opsional: dipasang ke ~/.ssh/authorized_keys
+timezone: Asia/Jakarta      # Asia/Makassar (WITA), Asia/Jayapura (WIT), UTC
+profile: devops             # full | devops | network | dev
+firewall: true              # ufw aktif + rate-limit SSH
+firmware: auto              # auto | bios | uefi
+reboot: false
+# extra_cmdline: "console=ttyS0,115200n8"   # argumen kernel tambahan (mis. konsol serial)
