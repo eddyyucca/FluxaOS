@@ -479,7 +479,11 @@ INSTALL_TIPS = [
 def screen_language():
     """Layar pertama installer: pilih bahasa (Bahasa Indonesia / English)."""
     tui.header(__version__)
-    print(ui.banner(__version__, VENDOR, SITE, DOWNLOAD))
+    from . import galaxy
+    if galaxy.can_animate() and ui.width_cols() >= 78:
+        galaxy.play(ui.banner_text(__version__, VENDOR, SITE, DOWNLOAD), duration=2.6)
+    else:
+        print(ui.banner(__version__, VENDOR, SITE, DOWNLOAD))
     print()
     cur = i18n.lang()
     i = tui.select("Bahasa / Language", [("Bahasa Indonesia", "id"), ("English", "en")], 0 if cur == "id" else 1)

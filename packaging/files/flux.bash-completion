@@ -49,7 +49,7 @@ _flux() {
     mirror) COMPREPLY=($(compgen -W "--apply --json" -- "$cur")) ;;
     doctor) COMPREPLY=($(compgen -W "--json --strict" -- "$cur")) ;;
     audit) COMPREPLY=($(compgen -W "--json --min" -- "$cur")) ;;
-    banner) COMPREPLY=($(compgen -W "--static" -- "$cur")) ;;
+    banner) COMPREPLY=($(compgen -W "--static --loop" -- "$cur")) ;;
     welcome) COMPREPLY=($(compgen -W "--live" -- "$cur")) ;;
     update) COMPREPLY=($(compgen -W "--dry-run" -- "$cur")) ;;
     install)

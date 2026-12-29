@@ -238,6 +238,16 @@ def version_label(version):
     return f"Fluxa OS {v} “Nova”"
 
 
+def banner_text(version, vendor, site, download="https://os.fluxa.co.id"):
+    """Logo FLUXA + versi/codename + situs (bagian kanan banner)."""
+    return logo_lines() + [
+        "",
+        paint(version_label(version).rsplit(" ", 1)[0], "bold", "cyan") + paint(" “Nova”", "bold", "magenta"),
+        paint(f"by {vendor}", "magenta"),
+        paint(download.replace("https://", ""), "blue") + paint("  ·  ", "gray") + paint(site.replace("https://", ""), "blue"),
+    ]
+
+
 def banner(version, vendor, site, download="https://os.fluxa.co.id", compact=False):
     """Identitas Fluxa OS: shuriken + logo FLUXA + versi/codename. compact=True tanpa shuriken."""
     text = logo_lines() + [

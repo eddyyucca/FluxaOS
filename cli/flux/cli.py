@@ -123,6 +123,11 @@ def cmd_welcome(args):
     ]
     print(tui.box(lines, "FLUXA OS", "magenta"))
     if args.live:
+        from . import galaxy
+        if galaxy.can_animate() and ui.width_cols() >= 78:
+            sys.stdout.write("\033[2J\033[H")           # momen pertama di sesi live: layar bersih + galaksi
+            galaxy.play(ui.banner_text(__version__, VENDOR, SITE, DOWNLOAD), duration=3.0)
+            print(tui.box(lines, "FLUXA OS", "magenta"))
         print()
         try:
             want = tui.confirm(T("  Pasang Fluxa OS ke disk sekarang?", "  Install Fluxa OS to disk now?"), True)
@@ -697,11 +702,11 @@ def cmd_net_watch(args):
 
 
 def cmd_banner(args):
-    text = ui.banner(__version__, VENDOR, SITE, DOWNLOAD)
-    if args.static:
-        print(text)
-    else:
-        ui.animate(text)
+    from . import galaxy
+    if not args.static and galaxy.can_animate() and ui.width_cols() >= 78:
+        galaxy.play(ui.banner_text(__version__, VENDOR, SITE, DOWNLOAD), loop=args.loop)
+        return 0
+    print(ui.banner(__version__, VENDOR, SITE, DOWNLOAD))
     return 0
 
 
@@ -933,6 +938,7 @@ def build_parser():
 
     b = sub.add_parser("banner", help=T("tampilkan logo Fluxa OS (animasi)", "show the Fluxa OS logo (animated)"))
     b.add_argument("--static", action="store_true", help=T("tanpa animasi", "no animation"))
+    b.add_argument("--loop", action="store_true", help=T("galaksi terus berputar sampai Ctrl-C", "keep the galaxy spinning until Ctrl-C"))
     b.set_defaults(func=cmd_banner)
 
     i = sub.add_parser("info", help=T("ringkasan sistem", "system summary"))

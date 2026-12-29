@@ -167,6 +167,9 @@ HTTP 200: domain mirror yang sudah jadi domain parkir terdeteksi), lalu `--apply
 **Identitas visual:** logo shuriken Fluxa digambar sebagai teks berwarna (dari geometri yang sama dengan logo
 di situs): sisi depan tiap bilah cyan, sisi bayangan ungu, sehingga tampak berputar. Logo ini tampil di layar
 login TTY, MOTD SSH, `flux banner`, `flux fetch`, `neofetch`, dan installer, bersama **Fluxa OS v1.0.0 “Nova”**.
+Saat pertama login di sesi live, di layar pertama installer, dan lewat `flux banner`, logo tampil sebagai
+animasi **Nova galaxy**: kilatan nova, cincin cahaya mengembang, lalu shuriken berputar dan berhenti di tengah
+galaksi spiral yang berkelip (`flux banner --loop` untuk terus berputar; `FLUX_NO_ANIM=1` untuk mematikan).
 Konsol TTY memakai palet warna brand (cyan `#06C4F9`, ungu `#8F7BFF`, latar `#03040B`).
 
 ```text
@@ -383,7 +386,8 @@ flux get [kubectl|helm|terraform] [--version V] [--remove] [--list]
 flux mirror [--apply] [--json]
                            uji mirror APT Indonesia, pakai yang tercepat
 flux fetch [--json]        detail sistem ala neofetch dengan logo shuriken
-flux banner [--static]     shuriken + logo Fluxa OS v1.0.0 “Nova”
+flux banner [--static|--loop]
+                           animasi Nova galaxy: shuriken berputar dikelilingi galaksi spiral
 flux lang [id|en] [--system]
                            bahasa: Bahasa Indonesia atau English
 flux version | --version   versi Fluxa OS

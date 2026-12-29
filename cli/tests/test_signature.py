@@ -341,5 +341,29 @@ class FetchAndLogoTest(unittest.TestCase):
         self.assertEqual(ui.version_label("1.0.0"), "Fluxa OS v1.0.0 “Nova”")
 
 
+class GalaxyTest(unittest.TestCase):
+    def test_frames_shape_and_settle(self):
+        import re
+        from flux import galaxy, ui
+        g = galaxy.Galaxy()
+        strip = lambda x: re.sub(r"\x1b\[[0-9;]*m", "", x)   # noqa: E731
+        for t in (0.0, 0.3, 1.5, 3.2):
+            lines = [strip(l) for l in g.render(g.frame(t, 3.2))]
+            self.assertEqual(len(lines), g.rows)
+            self.assertTrue(all(len(l) == g.cols for l in lines))
+        final = [strip(l) for l in g.render(g.frame(3.2, 3.2))]
+        self.assertEqual(max(range(g.rows), key=lambda i: final[i].count("▀")), g.rows // 2)  # diam & terpusat
+        grid, stars = g.frame(0.05, 3.2)
+        self.assertEqual(grid[g.h // 2][g.cols // 2], galaxy.WHITE)      # kilatan nova di awal
+        self.assertFalse(stars)                                           # bintang belum muncul
+        self.assertTrue(g.frame(3.2, 3.2)[1])                             # galaksi terbentuk di akhir
+
+    def test_no_animation_without_tty(self):
+        from flux import galaxy
+        self.assertFalse(galaxy.can_animate(io.StringIO()))
+        with mock.patch.dict(os.environ, {"FLUX_NO_ANIM": "1"}):
+            self.assertFalse(galaxy.can_animate())
+
+
 if __name__ == "__main__":
     unittest.main()
