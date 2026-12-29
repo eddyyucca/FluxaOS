@@ -75,7 +75,8 @@ def run(command, secs=180):
     m = wait(re.escape(marker) + r"(\d+)", secs)
     if not m:
         return None, ""
-    body = text()[:m.start()].rsplit(command, 1)[-1]
+    # Potong pada gema perintah (berisi penanda unik), bukan pada teks perintah yang bisa muncul di keluaran
+    body = text()[:m.start()].rsplit(f"echo {marker}$?", 1)[-1]
     return int(m.group(1)), body
 
 
