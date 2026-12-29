@@ -283,6 +283,13 @@ def cmd_fetch(args):
     if args.json:
         print(json.dumps(dict(fetch.details()), indent=2))
         return 0
+    if args.anim:
+        from . import galaxy
+        right = fetch.right_lines()
+        width = 34 + 3 + max(len(galaxy.strip_ansi(l)) for l in right)
+        if galaxy.can_animate() and ui.width_cols() >= width:
+            galaxy.play(right, duration=args.duration)
+            return 0
     print(fetch.render())
     return 0
 
@@ -1008,6 +1015,9 @@ def build_parser():
     fe = sub.add_parser("fetch", help=T("ringkasan sistem ala neofetch dengan logo shuriken Fluxa",
                                         "neofetch-style system summary with the Fluxa shuriken logo"))
     fe.add_argument("--json", action="store_true", help=J)
+    fe.add_argument("--anim", action="store_true", help=T("dengan animasi Nova galaxy (hanya di terminal interaktif)",
+                                                          "with the Nova galaxy animation (interactive terminals only)"))
+    fe.add_argument("--duration", type=float, default=2.4, help=T("lama animasi (detik)", "animation length (seconds)"))
     fe.set_defaults(func=cmd_fetch)
 
     wy = sub.add_parser("why", help=T("telusuri penyebab: flux why :5432 | ssh | ram | pid:1234",

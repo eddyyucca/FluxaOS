@@ -121,6 +121,11 @@ class Galaxy:
         return out
 
 
+def strip_ansi(s):
+    import re
+    return re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", s)
+
+
 def can_animate(stream=None):
     stream = stream or sys.stdout
     return (ui.enabled(stream) and stream.isatty() and ui.unicode_ok()

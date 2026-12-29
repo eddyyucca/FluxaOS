@@ -205,7 +205,8 @@ def palette_rows():
     return ["".join(f"\033[{n}m   \033[0m" for n, _ in codes), "".join(f"\033[{b}m   \033[0m" for _, b in codes)]
 
 
-def render():
+def right_lines():
+    """Kolom kanan: user@host, garis, detail, palet warna."""
     user = pwd.getpwuid(os.getuid()).pw_name
     host = socket.gethostname()
     title = ui.paint(user, "bold", "cyan") + ui.paint("@", "gray") + ui.paint(host, "bold", "magenta")
@@ -218,6 +219,11 @@ def render():
     pal = palette_rows()
     if pal:
         right += [""] + pal
+    return right
+
+
+def render():
+    right = right_lines()
     if ui.width_cols() < 64:
         return "\n".join(right)
     return "\n".join(ui.side_by_side(ui.shuriken(26), right, gap=3))

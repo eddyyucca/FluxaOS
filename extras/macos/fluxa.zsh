@@ -22,9 +22,14 @@ PROMPT='%B%F{cyan}%n%f%b%F{8}@%f%F{magenta}%m%f %F{yellow}%~%f%F{8}$(__fluxa_git
 %(?.%F{green}.%F{red})❯%f '
 RPROMPT='%F{8}%*%f'
 
-# Shuriken + detail Mac saat membuka tab (sekali per sesi, bukan di subshell)
+# Animasi Nova galaxy + detail Mac saat membuka tab/jendela (sekali per sesi, bukan di subshell).
+# FLUXA_ANIM=0 di ~/.zshrc (sebelum blok fluxa) untuk shuriken statis tanpa animasi.
 if [[ -z ${FLUXA_FETCH_DONE:-} && -t 1 && -r $FLUXA_HOME/cli/bin/flux ]]; then
   export FLUXA_FETCH_DONE=1
-  python3 "$FLUXA_HOME/cli/bin/flux" fetch 2>/dev/null
+  if [[ ${FLUXA_ANIM:-1} == 1 ]]; then
+    python3 "$FLUXA_HOME/cli/bin/flux" fetch --anim 2>/dev/null
+  else
+    python3 "$FLUXA_HOME/cli/bin/flux" fetch 2>/dev/null
+  fi
   print
 fi
