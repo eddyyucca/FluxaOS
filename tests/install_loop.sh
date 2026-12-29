@@ -7,7 +7,9 @@ MODE=${1:-bios}
 OUT=${2:-/out}
 # Disk dibuat DI DALAM filesystem container: loop device di atas folder share host (virtiofs) dapat
 # membuat VM Docker Desktop crash. Hasil disalin (sparse) ke $OUT setelah selesai.
-IMG="/var/tmp/fluxa-$MODE.img"
+# /work = volume terpisah (bukan bagian rootfs sumber), jadi tidak ikut tersalin oleh `rsync -x`.
+WORK=/work; mountpoint -q "$WORK" || { echo "butuh volume terpisah di /work (docker run -v /work ...)"; exit 2; }
+IMG="$WORK/fluxa-$MODE.img"
 FINAL="$OUT/fluxa-$MODE.img"
 PASS=0 FAIL=0
 ok()   { PASS=$((PASS + 1)); printf '  \033[32mOK  \033[0m %s\n' "$1"; }

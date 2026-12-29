@@ -314,7 +314,7 @@ class FetchAndLogoTest(unittest.TestCase):
         for k in ("OS", "Kernel", "Vendor", "Situs"):
             self.assertIn(k, rows)
         self.assertIn("os.fluxa.co.id", rows["Situs"])
-        self.assertIn("Fluxa OS", fetch.render())
+        self.assertIn("Fluxa Tritama Indonesia", fetch.render())     # OS bisa Ubuntu biasa (mis. runner CI)
         self.assertEqual(fetch.os_release('ID=fluxa\nUBUNTU_CODENAME=noble\n')["UBUNTU_CODENAME"], "noble")
 
     def test_shuriken_is_symmetric_and_colored(self):

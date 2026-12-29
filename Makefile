@@ -30,8 +30,8 @@ install-test:
 	docker build --platform $(PLATFORM) -f tests/rootfs/Dockerfile -t flux-rootfs .
 	docker build --platform $(PLATFORM) -f tests/install/Dockerfile -t flux-install-test .
 	mkdir -p out
-	docker run --rm --privileged --platform $(PLATFORM) -v $(PWD)/out:/out flux-install-test bios /out
-	docker run --rm --privileged --platform $(PLATFORM) -v $(PWD)/out:/out flux-install-test uefi /out
+	docker run --rm --privileged --platform $(PLATFORM) -v /work -v $(PWD)/out:/out flux-install-test bios /out
+	docker run --rm --privileged --platform $(PLATFORM) -v /work -v $(PWD)/out:/out flux-install-test uefi /out
 
 # Boot disk hasil install-test di QEMU sampai login, lalu jalankan flux (butuh qemu-system-x86_64)
 boot-installed:
