@@ -89,7 +89,7 @@ def uptime_text(path="/proc/uptime"):
 # ---------- perintah ----------
 
 def cmd_version(args):
-    print(f"{ui.version_label(__version__)} by {VENDOR} ({SITE})")
+    print(f"{ui.version_label(__version__)} - Created By {VENDOR} ({SITE})")
     return 0
 
 
@@ -104,7 +104,7 @@ def cmd_welcome(args):
         pass
     lines = [
         ui.paint(T("Selamat datang di ", "Welcome to ") + ui.version_label(__version__), "bold", "cyan")
-        + ui.paint(f"  -  by {VENDOR}", "magenta"),
+        + ui.paint(f"  -  Created By {VENDOR}", "magenta"),
     ]
     if prof:
         lines.append(ui.paint(T("Profil: ", "Profile: ") + prof, "gray"))

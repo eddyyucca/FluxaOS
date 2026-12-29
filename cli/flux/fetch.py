@@ -157,7 +157,7 @@ def mac_details():
         (T("Memori", "Memory"), f"{mem[0]} / {mem[1]} MB ({round(100 * mem[0] / mem[1])}%)" if mem else None),
         ("Disk", f"{used / 1e9:.1f} / {total / 1e9:.1f} GB ({round(100 * used / total)}%)"),
         ("IP", ip_address()),
-        ("Vendor", VENDOR),
+        ("Created By", VENDOR),
         (T("Situs", "Website"), f"{DOWNLOAD.replace('https://', '')} · {SITE.replace('https://', '')}"),
     ]
     return [(k, v) for k, v in rows if v not in (None, "")]
@@ -191,7 +191,7 @@ def details():
         ("IP", ip_address()),
         (T("Profil", "Profile"), prof or None),
         (T("Kesehatan", "Health"), health()),
-        ("Vendor", VENDOR),
+        ("Created By", VENDOR),
         (T("Situs", "Website"), f"{DOWNLOAD.replace('https://', '')} · {SITE.replace('https://', '')}"),
     ]
     return [(k, v) for k, v in rows if v not in (None, "")]
@@ -210,12 +210,14 @@ def right_lines():
     user = pwd.getpwuid(os.getuid()).pw_name
     host = socket.gethostname()
     title = ui.paint(user, "bold", "cyan") + ui.paint("@", "gray") + ui.paint(host, "bold", "magenta")
-    right = [title, ui.paint("─" * (len(user) + len(host) + 1), "gray")]
+    # Tulisan besar "FLUXA OS" di atas detail bila terminal cukup lebar
+    big = ui.logo_lines(big=True) + [""] if ui.width_cols() >= 34 + 3 + ui.BIG_LOGO_WIDTH + 2 else []
+    right = big + [title, ui.paint("─" * (len(user) + len(host) + 1), "gray")]
     for k, v in details():
         if k == T("Kesehatan", "Health"):
             color = "green" if v >= 85 else "yellow" if v >= 65 else "red"
             v = ui.paint(f"{v}/100", color, "bold") + ui.paint(T("  (rincian: flux)", "  (details: flux)"), "gray")
-        right.append(f"{ui.paint(f'{k:10}', 'bold', 'cyan')}{v}")
+        right.append(f"{ui.paint(f'{k:11}', 'bold', 'cyan')}{v}")
     pal = palette_rows()
     if pal:
         right += [""] + pal

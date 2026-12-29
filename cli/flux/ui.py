@@ -24,6 +24,29 @@ LOGO = [
     "██      ██      ██    ██  ██ ██  ██   ██",
     "██      ███████  ██████  ██   ██ ██   ██",
 ]
+# Huruf blok 5 baris (gaya sama dengan LOGO) untuk tulisan besar "FLUXA OS"
+BIG_FONT = {
+    "F": ["███████", "██     ", "█████  ", "██     ", "██     "],
+    "L": ["██     ", "██     ", "██     ", "██     ", "███████"],
+    "U": ["██    ██", "██    ██", "██    ██", "██    ██", " ██████ "],
+    "X": ["██   ██", " ██ ██ ", "  ███  ", " ██ ██ ", "██   ██"],
+    "A": [" █████ ", "██   ██", "███████", "██   ██", "██   ██"],
+    "O": [" ██████ ", "██    ██", "██    ██", "██    ██", " ██████ "],
+    "S": [" ███████", "██      ", " ██████ ", "      ██", "███████ "],
+    " ": ["  ", "  ", "  ", "  ", "  "],
+}
+
+
+def big_text(word, gap=1):
+    """Tulisan blok besar 5 baris dari BIG_FONT."""
+    rows = ["", "", "", "", ""]
+    for i, ch in enumerate(word.upper()):
+        glyph = BIG_FONT[ch]
+        for r in range(5):
+            rows[r] += glyph[r] + (" " * gap if i < len(word) - 1 else "")
+    return rows
+
+
 # Logo ASCII murni untuk terminal tanpa dukungan Unicode (LANG=C / TERM=linux tanpa font Unicode)
 LOGO_ASCII = [
     "#######  ##      ##    ## ##   ##  ##### ",
@@ -226,10 +249,18 @@ def unicode_ok():
     return "utf" in enc
 
 
-def logo_lines():
-    """Logo dengan gradasi per baris (cyan -> ungu): ciri khas visual Fluxa OS."""
-    art = LOGO if unicode_ok() else LOGO_ASCII
+def logo_lines(big=False):
+    """Logo dengan gradasi (cyan -> ungu): ciri khas visual Fluxa OS. big=True: tulisan "FLUXA OS"."""
+    if big:
+        art = big_text("FLUXA OS")
+        if not unicode_ok():
+            art = [l.replace("█", "#") for l in art]
+    else:
+        art = LOGO if unicode_ok() else LOGO_ASCII
     return [gradient(line) for line in art]
+
+
+BIG_LOGO_WIDTH = len(big_text("FLUXA OS")[0])
 
 
 def version_label(version):
@@ -238,12 +269,14 @@ def version_label(version):
     return f"Fluxa OS {v} “Nova”"
 
 
-def banner_text(version, vendor, site, download="https://os.fluxa.co.id"):
-    """Logo FLUXA + versi/codename + situs (bagian kanan banner)."""
-    return logo_lines() + [
+def banner_text(version, vendor, site, download="https://os.fluxa.co.id", big=None):
+    """Logo FLUXA (atau "FLUXA OS" besar bila muat) + versi/codename + situs (bagian kanan banner)."""
+    if big is None:
+        big = width_cols() >= 34 + 3 + BIG_LOGO_WIDTH + 2
+    return logo_lines(big) + [
         "",
         paint(version_label(version).rsplit(" ", 1)[0], "bold", "cyan") + paint(" “Nova”", "bold", "magenta"),
-        paint(f"by {vendor}", "magenta"),
+        paint(f"Created By {vendor}", "magenta"),
         paint(download.replace("https://", ""), "blue") + paint("  ·  ", "gray") + paint(site.replace("https://", ""), "blue"),
     ]
 
@@ -253,7 +286,7 @@ def banner(version, vendor, site, download="https://os.fluxa.co.id", compact=Fal
     text = logo_lines() + [
         "",
         paint(version_label(version).rsplit(" ", 1)[0], "bold", "cyan") + paint(" “Nova”", "bold", "magenta"),
-        paint(f"by {vendor}", "magenta"),
+        paint(f"Created By {vendor}", "magenta"),
         paint(download.replace("https://", ""), "blue") + paint("  ·  ", "gray") + paint(site.replace("https://", ""), "blue"),
     ]
     if compact or width_cols() < 72:

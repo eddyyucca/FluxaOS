@@ -45,7 +45,7 @@ def header(version, step=None, total=None, title=""):
     clear()
     from . import VENDOR
     print(ui.gradient("  FLUXA OS") + ui.paint(f"  {version}", "gray") +
-          ui.paint(f"   by {VENDOR}", "magenta"))
+          ui.paint(f"   Created By {VENDOR}", "magenta"))
     if step:
         dots = " ".join(ui.paint("●", "cyan") if i <= step else ui.paint("○", "gray")
                         for i in range(1, total + 1))

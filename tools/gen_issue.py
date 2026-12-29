@@ -19,7 +19,7 @@ logo = [f"{E}[1;{'36' if i < 3 else '35'}m{line}{E}[0m" for i, line in enumerate
 text = logo + [
     "",
     f"{E}[1;36mFluxa OS v@VERSION@{E}[0m {E}[1;35m“Nova”{E}[0m",
-    f"{E}[35mby Fluxa Tritama Indonesia{E}[0m",
+    f"{E}[35mCreated By Fluxa Tritama Indonesia{E}[0m",
     f"{E}[34mos.fluxa.co.id{E}[0m  ·  {E}[34mfluxa.co.id{E}[0m",
 ]
 lines = ui.side_by_side(art, text)
@@ -29,7 +29,7 @@ assert "\\" not in "".join(lines), "karakter backslash akan ditafsirkan agetty"
 (ROOT / "config/includes.chroot/etc/issue").write_text(out, encoding="utf-8")
 # /etc/issue.net (login SSH sebelum autentikasi, bila dipakai): teks polos tanpa escape
 (ROOT / "config/includes.chroot/etc/issue.net").write_text(
-    "Fluxa OS v@VERSION@ \"Nova\" - by Fluxa Tritama Indonesia - os.fluxa.co.id\n", encoding="utf-8")
+    "Fluxa OS v@VERSION@ \"Nova\" - Created By Fluxa Tritama Indonesia - os.fluxa.co.id\n", encoding="utf-8")
 # Logo shuriken untuk neofetch (alias di /etc/flux/shell-common.sh)
 nf = ROOT / "config/includes.chroot/usr/share/flux/neofetch.txt"
 nf.parent.mkdir(parents=True, exist_ok=True)

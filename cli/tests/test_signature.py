@@ -312,7 +312,7 @@ class FetchAndLogoTest(unittest.TestCase):
     def test_details_and_render(self):
         from flux import fetch
         rows = dict(fetch.details())
-        for k in ("OS", "Kernel", "Vendor", "Situs"):
+        for k in ("OS", "Kernel", "Created By", "Situs"):
             self.assertIn(k, rows)
         self.assertIn("os.fluxa.co.id", rows["Situs"])
         self.assertIn("Fluxa Tritama Indonesia", fetch.render())     # OS bisa Ubuntu biasa (mis. runner CI)
@@ -335,6 +335,18 @@ class FetchAndLogoTest(unittest.TestCase):
         nf = "\n".join(ui.shuriken_neofetch())
         self.assertIn("${c1}", nf)
         self.assertIn("${c2}", nf)
+
+    def test_big_fluxa_os_text(self):
+        from flux import ui
+        rows = ui.big_text("FLUXA OS")
+        self.assertEqual(len(rows), 5)
+        self.assertEqual(len(set(len(r) for r in rows)), 1)          # semua baris sama lebar
+        self.assertEqual(ui.BIG_LOGO_WIDTH, len(rows[0]))
+        with mock.patch.object(ui, "width_cols", return_value=120):
+            from flux import fetch
+            self.assertIn("█", "".join(fetch.right_lines()[:5]))   # tulisan besar di atas detail
+        with mock.patch.object(ui, "width_cols", return_value=80):
+            self.assertNotIn("█", fetch.right_lines()[0])             # terlalu sempit: tanpa tulisan besar
 
     def test_version_label(self):
         from flux import ui
