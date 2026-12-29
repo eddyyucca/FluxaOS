@@ -208,7 +208,7 @@ def play(text_lines=(), duration=3.2, fps=24, loop=False, until_key=False, hint=
         out.flush()
 
 
-def play_pane(text_fn, fps=15, out=None):
+def play_pane(text_fn, fps=15, refresh=None, out=None):
     """Mode panel (mis. panel atas tmux): animasi tanpa henti, selalu digambar dari pojok kiri atas,
     di tengah panel secara horizontal, dibersihkan ulang saat ukuran panel berubah. Ctrl-C untuk berhenti."""
     import shutil
@@ -231,9 +231,11 @@ def play_pane(text_fn, fps=15, out=None):
                 out.write("\033[2J")
                 resized["flag"] = False
             art = g.render(g.frame(t, 3.2, idle_spin=True))
-            if cols not in text_cache:                   # teks hanya berubah bila lebar panel berubah
-                text_cache[cols] = text_fn(cols)
-            text = text_cache[cols] if t > 3.2 * 0.75 else []
+            # Teks dibuat ulang bila lebar panel berubah, atau setiap `refresh` detik (info live: memori, uptime)
+            stamp = int(t // refresh) if refresh else 0
+            if text_cache.get("key") != (cols, stamp):
+                text_cache["key"], text_cache["text"] = (cols, stamp), text_fn(cols)
+            text = text_cache["text"] if t > 3.2 * 0.75 else []
             lines = ui.side_by_side(art, text, gap=3, left_width=g.cols) if text else art
             width = max((len(strip_ansi(l)) for l in lines), default=0)
             pad = " " * max(0, (cols - width) // 2)

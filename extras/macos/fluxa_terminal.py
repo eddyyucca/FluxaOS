@@ -35,7 +35,7 @@ def profile():
         "BackgroundColor": color("03040B", 0.97), "TextColor": color("C8D3E6"), "TextBoldColor": color("FFFFFF"),
         "CursorColor": color("06C4F9"), "SelectionColor": color("8F7BFF", 0.45),
         "Font": font(), "FontAntialias": True, "UseBrightBold": True,
-        "CursorType": 1, "CursorBlink": True, "columnCount": 110, "rowCount": 32,
+        "CursorType": 1, "CursorBlink": True, "columnCount": 120, "rowCount": 44,
         "BackgroundBlur": 0.0, "useOptionAsMetaKey": False, "shellExitAction": 1,
     }
     for i, n in enumerate(NAMES):

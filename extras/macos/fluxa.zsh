@@ -22,15 +22,16 @@ PROMPT='%B%F{cyan}%n%f%b%F{8}@%f%F{magenta}%m%f %F{yellow}%~%f%F{8}$(__fluxa_git
 %(?.%F{green}.%F{red})❯%f '
 RPROMPT='%F{8}%*%f'
 
-# Panel atas tmux: animasi Nova galaxy TANPA HENTI, shell di panel bawah. Hanya di Terminal.app,
+# Panel atas tmux: animasi Nova galaxy TANPA HENTI + FLUXA OS + detail lengkap Mac (diperbarui tiap 5 detik),
+# shell di panel bawah. Hanya di Terminal.app,
 # bukan di dalam tmux/SSH. Matikan dengan FLUXA_TMUX=0 (di ~/.zshrc sebelum blok fluxa).
 if [[ ${FLUXA_TMUX:-1} == 1 && -z ${TMUX:-} && -z ${SSH_CONNECTION:-} && ${TERM_PROGRAM:-} == Apple_Terminal ]] \
    && command -v tmux >/dev/null && [[ -t 1 && -r $FLUXA_HOME/cli/bin/flux ]]; then
   __fluxa_sess="fluxa-$$"
   tmux -f "$FLUXA_HOME/extras/macos/tmux.conf" new-session -d -s "$__fluxa_sess" -x "${COLUMNS:-110}" -y "${LINES:-32}" \
-    -e FLUXA_FETCH_DONE=1 -e FLUX_COLOR=16 -e FLUX_LANG="$FLUX_LANG" \; \
-    split-window -v -b -l 18 -t "$__fluxa_sess" \
-      "FLUX_COLOR=16 FLUX_LANG=$FLUX_LANG exec python3 '$FLUXA_HOME/cli/bin/flux' banner --pane" \; \
+    -e FLUXA_FETCH_DONE=1 -e FLUX_COLOR=16 -e FLUX_LANG="$FLUX_LANG" -e FLUXA_OUTER_TERM="$TERM_PROGRAM" \; \
+    split-window -v -b -l 22 -t "$__fluxa_sess" \
+      "FLUX_COLOR=16 FLUX_LANG=$FLUX_LANG FLUXA_OUTER_TERM=$TERM_PROGRAM exec python3 '$FLUXA_HOME/cli/bin/flux' fetch --pane" \; \
     select-pane -t "$__fluxa_sess:.{bottom}" \
   && exec tmux attach-session -t "$__fluxa_sess"
 fi

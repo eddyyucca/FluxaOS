@@ -283,6 +283,14 @@ def cmd_fetch(args):
     if args.json:
         print(json.dumps(dict(fetch.details()), indent=2))
         return 0
+    if args.pane:
+        from . import galaxy
+        if not sys.stdout.isatty():
+            print(fetch.render())
+            return 0
+        # Panel tanpa henti (panel atas tmux di Mac): galaksi + FLUXA OS + detail lengkap, diperbarui tiap 5 detik
+        return galaxy.play_pane(lambda cols: fetch.right_lines(palette=False, big=cols >= 34 + 3 + ui.BIG_LOGO_WIDTH + 2),
+                                refresh=5.0)
     if args.anim:
         from . import galaxy
         right = fetch.right_lines()
@@ -1028,6 +1036,8 @@ def build_parser():
     fe.add_argument("--anim", action="store_true", help=T("dengan animasi Nova galaxy (hanya di terminal interaktif)",
                                                           "with the Nova galaxy animation (interactive terminals only)"))
     fe.add_argument("--duration", type=float, default=2.4, help=T("lama animasi (detik)", "animation length (seconds)"))
+    fe.add_argument("--pane", action="store_true", help=T("mode panel tanpa henti, detail diperbarui tiap 5 detik",
+                                                         "endless panel mode, details refreshed every 5 seconds"))
     fe.add_argument("--until-key", action="store_true", help=T("animasi berjalan terus sampai tombol ditekan",
                                                                "keep animating until a key is pressed"))
     fe.set_defaults(func=cmd_fetch)

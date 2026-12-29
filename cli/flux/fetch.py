@@ -80,12 +80,17 @@ def shell():
     return f"{name} {ver}".strip() or "-"
 
 
+TERMINAL_NAMES = {"Apple_Terminal": "Terminal.app", "iTerm.app": "iTerm2", "vscode": "VS Code"}
+
+
 def terminal():
     if os.environ.get("TMUX"):
-        return "tmux"
+        outer = os.environ.get("FLUXA_OUTER_TERM", "")
+        return f"{TERMINAL_NAMES.get(outer, outer)} + tmux" if outer else "tmux"
     if os.environ.get("SSH_CONNECTION"):
         return f"SSH ({os.environ.get('TERM', '?')})"
-    return os.environ.get("TERM_PROGRAM") or os.environ.get("TERM") or "-"
+    prog = os.environ.get("TERM_PROGRAM", "")
+    return TERMINAL_NAMES.get(prog, prog) or os.environ.get("TERM") or "-"
 
 
 def ip_address():
@@ -205,20 +210,22 @@ def palette_rows():
     return ["".join(f"\033[{n}m   \033[0m" for n, _ in codes), "".join(f"\033[{b}m   \033[0m" for _, b in codes)]
 
 
-def right_lines():
-    """Kolom kanan: user@host, garis, detail, palet warna."""
+def right_lines(palette=True, big=None):
+    """Kolom kanan: (tulisan besar FLUXA OS), user@host, garis, detail, (palet warna)."""
     user = pwd.getpwuid(os.getuid()).pw_name
     host = socket.gethostname()
     title = ui.paint(user, "bold", "cyan") + ui.paint("@", "gray") + ui.paint(host, "bold", "magenta")
     # Tulisan besar "FLUXA OS" di atas detail bila terminal cukup lebar
-    big = ui.logo_lines(big=True) + [""] if ui.width_cols() >= 34 + 3 + ui.BIG_LOGO_WIDTH + 2 else []
-    right = big + [title, ui.paint("─" * (len(user) + len(host) + 1), "gray")]
+    if big is None:
+        big = ui.width_cols() >= 34 + 3 + ui.BIG_LOGO_WIDTH + 2
+    top = ui.logo_lines(big=True) + [""] if big else []
+    right = top + [title, ui.paint("─" * (len(user) + len(host) + 1), "gray")]
     for k, v in details():
         if k == T("Kesehatan", "Health"):
             color = "green" if v >= 85 else "yellow" if v >= 65 else "red"
             v = ui.paint(f"{v}/100", color, "bold") + ui.paint(T("  (rincian: flux)", "  (details: flux)"), "gray")
         right.append(f"{ui.paint(f'{k:11}', 'bold', 'cyan')}{v}")
-    pal = palette_rows()
+    pal = palette_rows() if palette else []
     if pal:
         right += [""] + pal
     return right
