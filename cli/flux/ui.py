@@ -4,6 +4,7 @@ Menghormati NO_COLOR, FORCE_COLOR, dan otomatis mati bila output bukan TTY
 (aman untuk pipe, CI, dan skrip). Tanpa dependensi eksternal.
 """
 import os
+import re
 import sys
 import threading
 import time
@@ -43,11 +44,67 @@ def enabled(stream=None):
     return stream.isatty() and os.environ.get("TERM") != "dumb"
 
 
+# Palet 16 warna Fluxa (sama dengan /etc/flux/vtrgb dan profil Terminal.app "Fluxa").
+# Pada mode 16 warna, warna truecolor dipetakan ke yang terdekat di palet ini -> brand tetap tepat.
+PALETTE16 = [(0x03, 0x04, 0x0B), (0xFF, 0x5C, 0x72), (0x3D, 0xDC, 0x97), (0xFF, 0xB5, 0x47), (0x3D, 0x7B, 0xFF),
+             (0x8F, 0x7B, 0xFF), (0x06, 0xC4, 0xF9), (0xC8, 0xD3, 0xE6), (0x5A, 0x64, 0x78), (0xFF, 0x80, 0x95),
+             (0x6B, 0xF0, 0xB5), (0xFF, 0xD2, 0x7A), (0x6F, 0xA0, 0xFF), (0xB3, 0xA6, 0xFF), (0x5E, 0xD9, 0xFF),
+             (0xFF, 0xFF, 0xFF)]
+TRUECOLOR_TERMS = ("iTerm.app", "WezTerm", "vscode", "ghostty", "Hyper", "Tabby", "WarpTerminal", "rio")
+
+
+def color_mode():
+    """'truecolor', '256', atau '16'. FLUX_COLOR=truecolor|256|16 untuk memaksa."""
+    forced = os.environ.get("FLUX_COLOR", "").lower()
+    if forced in ("truecolor", "256", "16"):
+        return forced
+    if os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit"):
+        return "truecolor"
+    prog = os.environ.get("TERM_PROGRAM", "")
+    if prog in TRUECOLOR_TERMS or os.environ.get("KITTY_WINDOW_ID") or os.environ.get("WT_SESSION"):
+        return "truecolor"
+    term = os.environ.get("TERM", "")
+    if prog == "Apple_Terminal" or term in ("linux", "vt100", "vt220") or "256" not in term:
+        return "16"          # Terminal.app tidak mendukung truecolor; konsol Linux 16 warna
+    return "256"
+
+
+def _nearest16(rgb):
+    i = min(range(16), key=lambda k: sum((a - b) ** 2 for a, b in zip(rgb, PALETTE16[k])))
+    return i
+
+
+def _nearest256(rgb):
+    def q(v):
+        return 0 if v < 48 else 1 if v < 115 else (v - 35) // 40
+    r, g, b = (q(v) for v in rgb)
+    return 16 + 36 * r + 6 * g + b
+
+
+_TC = re.compile(r"(38|48);2;(\d+);(\d+);(\d+)")
+
+
+def downgrade(s, mode=None):
+    """Ubah kode SGR truecolor (38;2;r;g;b / 48;2;...) sesuai kemampuan terminal."""
+    mode = mode or color_mode()
+    if mode == "truecolor" or "\033[" not in s:
+        return s
+
+    def sub(m):
+        rgb = tuple(int(x) for x in m.group(2, 3, 4))
+        if mode == "256":
+            return f"{m.group(1)};5;{_nearest256(rgb)}"
+        i = _nearest16(rgb)
+        base = 30 if m.group(1) == "38" else 40
+        return str(base + i if i < 8 else base + 60 + i - 8)
+    return _TC.sub(sub, s)
+
+
 def paint(text, *styles):
     if not enabled():
         return str(text)
     codes = ";".join(STYLES[s] for s in styles)
-    return f"\033[{codes}m{text}\033[0m"
+    return downgrade(f"\033[{codes}m{text}\033[0m")
 
 
 def gradient(text, start=GRADIENT[0], end=GRADIENT[1]):
@@ -58,7 +115,7 @@ def gradient(text, start=GRADIENT[0], end=GRADIENT[1]):
     for i, ch in enumerate(text):
         r, g, b = (round(s + (e - s) * i / n) for s, e in zip(start, end))
         out.append(f"\033[1;38;2;{r};{g};{b}m{ch}")
-    return "".join(out) + "\033[0m"
+    return downgrade("".join(out) + "\033[0m")
 
 
 def badge(ok):
@@ -142,7 +199,7 @@ def shuriken(cols=26, color=None, ansi16=False, unicode=None):
                 line.append(f"\033[{_fg(top, ansi16)}m▀\033[0m")
             else:
                 line.append(f"\033[{_fg(bot, ansi16)}m▄\033[0m")
-        out.append("".join(line))
+        out.append(downgrade("".join(line)) if color and not ansi16 else "".join(line))
     while out and not out[0].strip():
         out.pop(0)
     while out and not out[-1].strip():

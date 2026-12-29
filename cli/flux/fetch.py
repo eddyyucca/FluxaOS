@@ -9,6 +9,7 @@ import pwd
 import re
 import shutil
 import socket
+import subprocess
 
 from . import DOWNLOAD, SITE, VENDOR, __version__, ui
 from .i18n import T
@@ -105,7 +106,66 @@ def health():
         return None
 
 
+def _sysctl(*names):
+    try:
+        r = subprocess.run(["sysctl", "-n", *names], capture_output=True, text=True, timeout=3)
+        return r.stdout.splitlines() if r.returncode == 0 else []
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def mac_details():
+    """Detail untuk macOS (dipakai di terminal Mac pengembang/admin)."""
+    ver = platform.mac_ver()[0]
+    model, cpu_name, memsize, boot = (_sysctl("hw.model", "machdep.cpu.brand_string", "hw.memsize", "kern.boottime")
+                                      + ["", "", "", ""])[:4]
+    up = None
+    m = re.search(r"sec = (\d+)", boot)
+    if m:
+        import time
+        s = int(time.time()) - int(m.group(1))
+        d, rem = divmod(s, 86400)
+        h, rem = divmod(rem, 3600)
+        up = " ".join(p for p in (f"{d} {T('hari', 'days')}" if d else "", f"{h} {T('jam', 'h')}" if h else "",
+                                  f"{rem // 60} {T('menit', 'min')}") if p)
+    mem = None
+    try:
+        vm = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=3).stdout
+        page = int(re.search(r"page size of (\d+)", vm).group(1))
+        pages = dict((k.strip(), int(v.strip().rstrip("."))) for k, v in re.findall(r"^(.+?):\s+(\d+\.?)$", vm, re.M))
+        used = (pages.get("Pages active", 0) + pages.get("Pages wired down", 0)
+                + pages.get("Pages occupied by compressor", 0)) * page
+        total = int(memsize)
+        mem = (used // 1048576, total // 1048576)
+    except (OSError, subprocess.SubprocessError, AttributeError, ValueError):
+        pass
+    brew = None
+    for cellar in ("/opt/homebrew/Cellar", "/usr/local/Cellar"):
+        if os.path.isdir(cellar):
+            brew = len(os.listdir(cellar))
+            break
+    total, used, _ = shutil.disk_usage("/System/Volumes/Data" if os.path.isdir("/System/Volumes/Data") else "/")
+    rows = [
+        ("OS", f"macOS {ver} {platform.machine()}"),
+        ("Host", model or None),
+        ("Kernel", f"Darwin {platform.release()}"),
+        ("Uptime", up),
+        (T("Paket", "Packages"), f"{brew} (brew)" if brew else None),
+        ("Shell", shell()),
+        ("Terminal", terminal()),
+        ("CPU", f"{cpu_name or platform.processor()} ({os.cpu_count()} core{'' if T('id', 'en') == 'id' else 's'})"),
+        (T("Memori", "Memory"), f"{mem[0]} / {mem[1]} MB ({round(100 * mem[0] / mem[1])}%)" if mem else None),
+        ("Disk", f"{used / 1e9:.1f} / {total / 1e9:.1f} GB ({round(100 * used / total)}%)"),
+        ("IP", ip_address()),
+        ("Vendor", VENDOR),
+        (T("Situs", "Website"), f"{DOWNLOAD.replace('https://', '')} · {SITE.replace('https://', '')}"),
+    ]
+    return [(k, v) for k, v in rows if v not in (None, "")]
+
+
 def details():
+    if platform.system() == "Darwin":
+        return mac_details()
     osr = os_release()
     code = osr.get("UBUNTU_CODENAME") or osr.get("VERSION_CODENAME")
     host = _read("/sys/devices/virtual/dmi/id/product_name")

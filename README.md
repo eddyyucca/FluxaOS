@@ -102,6 +102,20 @@ Alur ini diuji otomatis: `make install-test` menjalankan installer sungguhan ke 
 lalu `make boot-installed` mem-boot hasilnya di QEMU dengan perangkat ala VirtualBox (SATA/AHCI + Intel e1000)
 sampai login. Lihat [Status](#status-dan-roadmap).
 
+## Terminal macOS bergaya Fluxa
+
+Untuk admin yang mengelola server Fluxa OS dari Mac: profil Terminal.app **"Fluxa"** (palet brand yang sama
+dengan konsol Fluxa OS), prompt zsh Fluxa, dan shuriken + detail Mac (`flux fetch`) saat membuka tab.
+
+```bash
+extras/macos/install.sh     # backup ~/.zshrc, impor profil "Fluxa", jadikan default
+extras/macos/uninstall.sh   # kembalikan profil sebelumnya dan hapus blok fluxa dari ~/.zshrc
+```
+
+`flux` memilih mode warna otomatis: truecolor bila terminal mengumumkannya (iTerm2, VS Code, Ghostty, ...),
+16 warna di Terminal.app dan konsol Linux (palet profil Fluxa membuatnya tetap warna brand), 256 warna
+selain itu. Paksa dengan `FLUX_COLOR=truecolor|256|16`.
+
 ## Bahasa Indonesia / English
 
 Seluruh CLI `flux`, installer, layar sambutan, dan pesan kesalahan tersedia dalam **Bahasa Indonesia** dan

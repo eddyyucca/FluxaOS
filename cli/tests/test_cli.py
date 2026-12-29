@@ -95,11 +95,16 @@ class CliTest(unittest.TestCase):
     def test_force_color(self):
         import os
         os.environ["FORCE_COLOR"] = "1"
+        os.environ["FLUX_COLOR"] = "truecolor"
         try:
             _, out = self.run_cli("banner", "--static")
+            os.environ["FLUX_COLOR"] = "16"            # Terminal.app / konsol Linux: tanpa truecolor
+            _, out16 = self.run_cli("banner", "--static")
         finally:
-            del os.environ["FORCE_COLOR"]
+            del os.environ["FORCE_COLOR"], os.environ["FLUX_COLOR"]
         self.assertIn("\033[1;38;2;", out)
+        self.assertNotIn("38;2;", out16)
+        self.assertIn("36m", out16)              # cyan dasar = cyan brand di palet Fluxa
 
 
 if __name__ == "__main__":
