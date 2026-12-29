@@ -287,7 +287,8 @@ class InstallerConfigTest(unittest.TestCase):
         out = buf.getvalue()
         self.assertEqual(code, 0, out)
         for needle in ("mklabel gpt", "chpasswd -e", "authorized_keys", "ufw limit 22/tcp",
-                       "systemctl disable networkd-dispatcher unattended-upgrades fail2ban", "FLUX-INSTALL-OK"):
+                       "systemctl disable fail2ban", "systemctl disable networkd-dispatcher",
+                       "by-uuid", "FLUX-INSTALL-OK"):
             self.assertIn(needle, out)
         self.assertNotIn("$6$abc$def", out)
         self.assertIn('GRUB_CMDLINE_LINUX="console=ttyS0,115200n8"', installer.grub_default("console=ttyS0,115200n8"))

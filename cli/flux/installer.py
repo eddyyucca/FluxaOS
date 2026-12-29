@@ -323,6 +323,20 @@ def target_swaps(disk, runner=None):
     return [r[0] for r in rows if r and on_disk(r[0], disk)]
 
 
+def ensure_uuid_link(runner, dev):
+    """Pastikan /dev/disk/by-uuid/<uuid> -> dev ada (seperti yang dibuat udev)."""
+    if runner.dry_run:
+        print(ui.paint(f"  > /dev/disk/by-uuid/<uuid> -> {dev}", "gray"))
+        return
+    uuid = runner.run(["blkid", "-s", "UUID", "-o", "value", dev], check=False).stdout.strip()
+    if not uuid:
+        return
+    link = f"/dev/disk/by-uuid/{uuid}"
+    if not os.path.exists(link):
+        os.makedirs("/dev/disk/by-uuid", exist_ok=True)
+        os.symlink(os.path.relpath(os.path.realpath(dev), "/dev/disk/by-uuid"), link)
+
+
 def wait_for_devices(paths, timeout=15.0):
     """Tunggu node partisi muncul setelah parted (di VM, udev kadang terlambat)."""
     end = time.monotonic() + timeout
@@ -668,6 +682,11 @@ def install(cfg, runner, target="/target"):
         prog.update(90, stage("boot") + (" (UEFI)" if uefi else " (BIOS)"))
         for cmd, required in grub_commands(disk, uefi):
             runner.chroot(target, cmd, check=required)
+        # grub-mkconfig hanya menulis root=UUID=... bila /dev/disk/by-uuid/<uuid> ada (dibuat udev).
+        # Bila udev terlambat, ia jatuh ke root=/dev/sdX yang bisa berubah nama -> gagal boot.
+        for dev in (part, esp):
+            if dev:
+                ensure_uuid_link(runner, dev)
         runner.chroot(target, ["update-grub"])
 
         prog.update(97, stage("tidy"))
@@ -743,7 +762,9 @@ def configure(cfg, runner, t, part, esp=None):
     for cmd in docker_units(cfg["profile"]):
         runner.chroot(t, ["systemctl"] + cmd, check=False)
     # Ringan saat idle: daemon opsional dimatikan (bisa dinyalakan lagi: sudo systemctl enable --now <nama>)
-    runner.chroot(t, ["systemctl", "disable"] + LEAN_DISABLE, check=False)
+    # Satu per satu: `systemctl disable a b c` membatalkan SEMUA bila satu unit tidak ada
+    for unit in LEAN_DISABLE:
+        runner.chroot(t, ["systemctl", "disable", unit], check=False)
     if cfg["firewall"]:
         # rate-limit SSH (maks. 6 koneksi baru/30 detik per IP) menggantikan fail2ban
         runner.chroot(t, ["ufw", "limit", "22/tcp"], check=False)

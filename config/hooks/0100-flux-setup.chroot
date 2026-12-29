@@ -27,14 +27,19 @@ systemctl disable --now motd-news.timer 2>/dev/null || true
 # Tidak ada akun bawaan di image. Sesi live memakai user "fluxa" yang dibuat casper saat boot
 # (lihat username=fluxa di build.sh); sistem terpasang memakai akun yang dibuat installer.
 
-systemctl enable ssh chrony zramswap earlyoom ufw || true
+# Satu per satu: `systemctl enable a b c` membatalkan SEMUA bila satu unit tidak ada
+for unit in ssh chrony zramswap earlyoom ufw; do
+  systemctl enable "$unit" || echo "PERINGATAN: gagal mengaktifkan $unit" >&2
+done
 # Palet warna brand Fluxa di konsol TTY (setvtrgb dari paket kbd)
 systemctl enable flux-console-palette.service || true
 
 # --- Ringan saat idle: daemon opsional dimatikan (RAM idle, lihat docs/ROADMAP.md A6) ---
 # networkd-dispatcher (±26 MB), unattended-upgrades = pemasang-saat-shutdown (±27 MB; update otomatis
 # tetap lewat timer apt-daily-upgrade), fail2ban (±40 MB; digantikan `ufw limit <ssh>/tcp`).
-systemctl disable networkd-dispatcher unattended-upgrades fail2ban 2>/dev/null || true
+for unit in networkd-dispatcher unattended-upgrades fail2ban; do
+  systemctl disable "$unit" 2>/dev/null || true
+done
 
 # flux history: timer per jam + hook APT dipasang oleh paket flux (tanpa daemon)
 
