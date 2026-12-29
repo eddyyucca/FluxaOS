@@ -11,7 +11,7 @@ Semua klaim di sini dipisahkan antara **fakta (sudah terbukti)** dan **rencana (
 | Area | Status | Bukti |
 |---|---|---|
 | CLI `flux` (status, fetch, why, history, undo, harden, get, mirror, lang, net, audit, perf, doctor, install, update) | Berjalan, dua bahasa (id/en) | 72 unit test + `make smoke` (setiap perintah dijalankan di rootfs Ubuntu 24.04 + paket Fluxa OS) |
-| Installer `flux install` (Cepat/Kustom/`--config`; BIOS: MBR; UEFI: GPT + ESP) | Logika teruji; instalasi sungguhan ke disk virtual + boot di QEMU dijalankan CI (`install-test`) | `--dry-run` + unit test + smoke; hasil CI pertama di repo FluxaOS |
+| Installer `flux install` (Cepat/Kustom/`--config`; BIOS: MBR; UEFI: GPT + ESP) | **Terbukti**: instal sungguhan ke disk virtual (BIOS 27/27, UEFI 28/28) lalu boot sampai login di QEMU ala VirtualBox; 0 unit gagal; RAM ±259 MB | CI `install-test` (setiap push) |
 | Build ISO | **Berjalan** (1,4 GB), 11 percobaan CI untuk sampai sini | Run CI hijau |
 | Boot ISO (BIOS, QEMU) | **Terbukti**: login, `flux *` berjalan, boot systemd 5,9 s, 16 layanan | `tests/boot_test.py` di CI |
 | ISO hybrid (USB) + boot UEFI | ISO dibuat dengan `grub-mkrescue` (BIOS+UEFI hybrid); **belum diuji** di UEFI/USB | Hanya BIOS yang diuji |

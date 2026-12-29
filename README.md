@@ -550,7 +550,7 @@ Analisis lengkap, prioritas, dan keputusan terbuka ada di **[docs/ROADMAP.md](do
 | ISO dibangun dari repo ini dan **boot di QEMU (BIOS)** sampai login (CI) | Boot ISO di UEFI, perangkat fisik, dan USB (tes CI sudah disiapkan, jalan saat ISO dibangun) |
 | **72 unit test** lulus (`make test`), termasuk dua bahasa, installer, history/undo, harden | Instalasi dari ISO lalu reboot (tes `install_e2e.py` disiapkan, jalan saat ISO dibangun) |
 | **Smoke test**: setiap perintah `flux` dijalankan sungguhan di Ubuntu 24.04 + paket Fluxa OS (`make smoke`), termasuk unduhan `flux get`, mirror, hook APT, harden + rollback | Jejak RAM sistem **terpasang** (yang diukur baru sesi live) |
-| Installer: alur Cepat/Kustom/`--config`, BIOS dan UEFI, diuji `--dry-run` dan unit test | Instalasi sungguhan ke disk: `make install-test` + `boot-installed` berjalan di CI (Linux) setiap push |
+| **Instalasi sungguhan ke disk** (BIOS 27/27, UEFI 28/28 pemeriksaan) lalu **boot sampai login** di QEMU dengan perangkat ala VirtualBox (SATA/AHCI + e1000): login dalam ±11 detik, 0 unit systemd gagal, ufw aktif dengan LIMIT SSH, RAM terpakai ±259 MB (CI `install-test`, setiap push) | Instalasi langsung di VirtualBox/perangkat fisik oleh manusia |
 
 **Pengukuran pertama** (`flux perf` di dalam ISO live, QEMU + KVM, RAM 2 GB; dibuat oleh `tests/boot_test.py`):
 
