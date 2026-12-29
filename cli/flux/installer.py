@@ -799,7 +799,10 @@ def screen_done(cfg):
         "",
         ui.paint(T(f"Dokumentasi: {DOWNLOAD}   Resmi: {SITE}", f"Docs: {DOWNLOAD}   Official: {SITE}"), "gray"),
     ], T("SIAP", "READY"), "green"))
-    print(ui.paint(T("\n  Cabut media instalasi lalu reboot.", "\n  Remove the installation media, then reboot."), "gray"))
+    print(ui.paint(T("\n  Setelah reboot, menu ISO otomatis memilih sistem terpasang. Cabut ISO kapan saja\n"
+                     "  (VirtualBox: Devices > Optical Drives > Remove disk).",
+                     "\n  After reboot the ISO menu picks the installed system automatically. Remove the ISO any time\n"
+                     "  (VirtualBox: Devices > Optical Drives > Remove disk)."), "gray"))
 
 
 def main_unattended(data, disks, uefi, runner, target):
@@ -819,8 +822,17 @@ def main_unattended(data, disks, uefi, runner, target):
         return 1
     print(ui.paint(f"FLUX-INSTALL-OK {cfg['user']}@{cfg['hostname']}", "green", "bold"))
     if cfg["reboot"] and not runner.dry_run:
-        subprocess.run(["reboot"])
+        reboot_live()
     return 0
+
+
+def reboot_live():
+    """Reboot dari sesi live. Shutdown normal bisa macet berulang kali mencoba melepas /cdrom (media live
+    adalah sumber root), jadi setelah sync kita reboot paksa: disk tujuan sudah dilepas & di-sync, dan sesi
+    live tidak menyimpan data apa pun."""
+    subprocess.run(["sync"])
+    if subprocess.run(["systemctl", "reboot", "-ff"]).returncode != 0:
+        subprocess.run(["reboot", "-f"])
 
 
 def run_install(cfg, runner, args):
@@ -830,7 +842,7 @@ def run_install(cfg, runner, args):
     install(cfg, runner, args.target)
     screen_done(cfg)
     if not args.dry_run and tui.confirm(T("\n  Reboot sekarang?", "\n  Reboot now?"), True):
-        subprocess.run(["reboot"])
+        reboot_live()
     return 0
 
 

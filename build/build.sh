@@ -62,6 +62,21 @@ terminal_input console serial
 terminal_output console serial
 set menu_color_normal=light-cyan/black
 set menu_color_highlight=black/light-magenta
+insmod part_msdos
+insmod part_gpt
+insmod ext2
+insmod search_label
+
+# Fluxa OS sudah terpasang di disk (partisi berlabel fluxa-root)? Jadikan entri pertama (default), supaya VM
+# yang masih memasang ISO (mis. VirtualBox: Optical sebelum Hard Disk) langsung boot ke sistem terpasang.
+search --no-floppy --label fluxa-root --set=fluxroot
+if [ -n "\$fluxroot" ]; then
+  set timeout=5
+  menuentry "Fluxa OS - boot sistem yang sudah terpasang (disk) / boot installed system" {
+    set root=\$fluxroot
+    configfile /boot/grub/grub.cfg
+  }
+fi
 
 menuentry "Fluxa OS $VERSION \"Nova\" (live)" {
     linux /casper/$KERNEL $CMDLINE quiet ---

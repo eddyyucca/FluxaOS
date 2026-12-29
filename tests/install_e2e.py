@@ -91,9 +91,11 @@ class VM:
         return bool(m)
 
     def stop(self):
+        """Matikan QEMU dan TUNGGU sampai benar-benar keluar (melepas kunci tulis disk qcow2)."""
         try:
             self.p.kill()
-        except OSError:
+            self.p.wait(timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
             pass
 
 # Literal "\\n": diubah menjadi baris baru oleh `printf` di dalam VM
@@ -111,7 +113,8 @@ vm.send(f"printf '{config}' > /tmp/install.yaml\n")
 rc = vm.run("sudo flux install --config /tmp/install.yaml 2>&1 | tail -40", secs=timeout)
 installed = "FLUX-INSTALL-OK" in vm.text()
 out(f"instalasi: exit {rc}, penanda OK {'ada' if installed else 'TIDAK ada'}  ({time.time() - t0:.0f}s)")
-vm.send("sudo poweroff\n")
+# Shutdown normal sesi live dapat macet melepas /cdrom; sama seperti installer, matikan paksa setelah sync
+vm.send("sync; sudo systemctl poweroff -ff\n")
 vm.wait(r"reboot: Power down|Power down", 120)
 vm.stop()
 if not installed:
@@ -137,6 +140,21 @@ if "fluxa-e2e" not in text:
     problems.append("hostname tidak sesuai config")
 if FIRMWARE not in text.split("cat /etc/flux/installed", 1)[-1][:400]:
     problems.append(f"/etc/flux/installed tidak mencatat mode {FIRMWARE}")
-vm2.send("sudo poweroff\n")
+vm2.send(f"echo '{PASSWORD}' | sudo -S systemctl poweroff\n")
+vm2.wait(r"Power down|reboot: ", 60)
 vm2.stop()
-finish(1 if problems else 0, "; ".join(problems) or "instal -> reboot -> login -> flux berjalan", vm.raw + vm2.raw)
+
+# Tahap 3 (skenario VirtualBox): ISO MASIH terpasang & boot dari CD dulu. Menu GRUB ISO harus mendeteksi
+# Fluxa OS terpasang (label fluxa-root) dan memilihnya otomatis, bukan masuk ke sesi live lagi.
+out("== Tahap 3: ISO masih terpasang, boot dari CD dulu -> harus masuk sistem terpasang ==")
+vm3 = VM(with_cdrom=True)
+if not vm3.login(USER, PASSWORD, secs=timeout):
+    problems.append("dengan ISO terpasang, tidak masuk ke sistem terpasang")
+else:
+    rc = vm3.run("cat /etc/flux/installed && ! grep -q boot=casper /proc/cmdline")
+    out(f"$ cat /etc/flux/installed && bukan sesi live  [exit {rc}]")
+    if rc != 0:
+        problems.append("dengan ISO terpasang, yang ter-boot ternyata sesi live")
+vm3.stop()
+finish(1 if problems else 0, "; ".join(problems) or "instal -> reboot -> login -> flux berjalan; ISO terpasang tetap boot ke disk",
+       vm.raw + vm2.raw + vm3.raw)
