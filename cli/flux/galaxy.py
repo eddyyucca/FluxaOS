@@ -60,8 +60,9 @@ class Galaxy:
             cells[(row, col)] = (glyph, c)
         return cells
 
-    def frame(self, t, duration):
-        """(grid piksel shuriken/nova [h][cols], bintang {(baris,kolom): (glyph, warna)}) pada waktu t."""
+    def frame(self, t, duration, idle_spin=False):
+        """(grid piksel shuriken/nova [h][cols], bintang {(baris,kolom): (glyph, warna)}) pada waktu t.
+        idle_spin=True: setelah `duration`, shuriken terus berputar pelan (mode berjalan terus)."""
         p = t / duration if duration else 1.0
         grid = [[None] * self.cols for _ in range(self.h)]
 
@@ -79,6 +80,9 @@ class Galaxy:
         # Shuriken: tumbuh dari titik nova, berputar cepat lalu melambat sampai diam di sudut 0
         grow = _ease_out(p / 0.35)
         spin = (1 - _ease_out(p / 0.9)) * 6 * math.pi
+        if idle_spin and t > duration:
+            idle = t - duration
+            spin -= 0.6 * idle * min(1.0, idle / 2.0)          # mulai pelan, lalu konstan ±0,6 rad/s
         scale = max(grow, 0.02) * self.SHURIKEN_SCALE
         cos_a, sin_a = math.cos(-spin), math.sin(-spin)
         for py in range(self.h):
@@ -132,22 +136,60 @@ def can_animate(stream=None):
             and not os.environ.get("FLUX_NO_ANIM") and os.environ.get("TERM") != "dumb")
 
 
-def play(text_lines=(), duration=3.2, fps=24, loop=False, out=None):
-    """Mainkan animasi di TTY. text_lines muncul di kanan setelah shuriken diam. Return baris frame akhir."""
+class _KeyWatcher:
+    """Deteksi tombol apa saja di stdin tanpa menunggu ENTER (termios cbreak). Aman bila stdin bukan TTY."""
+
+    def __init__(self):
+        self.fd, self.old = None, None
+        try:
+            import termios
+            import tty
+            if sys.stdin.isatty():
+                self.fd = sys.stdin.fileno()
+                self.old = termios.tcgetattr(self.fd)
+                tty.setcbreak(self.fd)
+        except Exception:  # noqa: BLE001 - tanpa termios: cukup Ctrl-C
+            self.fd = None
+
+    def pressed(self):
+        if self.fd is None:
+            return False
+        import select
+        r, _, _ = select.select([self.fd], [], [], 0)
+        if r:
+            os.read(self.fd, 64)                 # buang tombol (dan sisa urutan escape)
+            return True
+        return False
+
+    def close(self):
+        if self.fd is not None and self.old is not None:
+            import termios
+            termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old)
+
+
+def play(text_lines=(), duration=3.2, fps=24, loop=False, until_key=False, hint=None, out=None):
+    """Mainkan animasi di TTY. text_lines muncul di kanan setelah shuriken diam.
+    loop=True: terus berjalan sampai Ctrl-C. until_key=True: terus berjalan sampai tombol apa saja ditekan."""
     out = out or sys.stdout
     g = Galaxy()
     t0 = time.monotonic()
     drawn = 0
+    keys = _KeyWatcher() if until_key else None
+    endless = loop or until_key
     try:
         out.write("\033[?25l")
         while True:
             t = time.monotonic() - t0
-            done = not loop and t >= duration
-            # loop: shuriken diam setelah `duration`, bintang terus berputar (t terus bertambah)
-            grid = g.frame(duration if done else t, duration)
+            stop = bool(keys and keys.pressed())
+            done = (not endless and t >= duration) or stop
+            grid = g.frame(duration if (done and not endless) else t, duration, idle_spin=endless)
             art = g.render(grid)
-            show_text = text_lines if (loop or t > duration * 0.75 or done) else []
-            lines = ui.side_by_side(art, list(show_text), gap=3, left_width=g.cols) if show_text else art
+            show_text = list(text_lines) if (t > duration * 0.75 or done) else []
+            if hint and endless and not done and t > duration:
+                show_text = show_text + ["", ui.paint(hint, "gray")]
+            elif hint and endless and show_text:
+                show_text = show_text + ["", ""]                    # ruang tetap agar tata letak tidak melompat
+            lines = ui.side_by_side(art, show_text, gap=3, left_width=g.cols) if show_text else art
             if drawn:
                 out.write(f"\033[{drawn}A")
             out.write("".join(f"\r\033[K{l}\n" for l in lines))
@@ -160,6 +202,8 @@ def play(text_lines=(), duration=3.2, fps=24, loop=False, out=None):
         out.write("\n")
         return []
     finally:
+        if keys:
+            keys.close()
         out.write("\033[?25h")
         out.flush()
 

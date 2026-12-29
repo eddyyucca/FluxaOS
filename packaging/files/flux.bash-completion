@@ -24,7 +24,8 @@ _flux() {
         top) COMPREPLY=($(compgen -W "bandwidth process connections packets" -- "$cur")) ;;
         watch) COMPREPLY=($(compgen -W "--interval --once" -- "$cur")) ;;
       esac ;;
-    info|status|fetch) COMPREPLY=($(compgen -W "--json" -- "$cur")) ;;
+    fetch) COMPREPLY=($(compgen -W "--json --anim --until-key --duration" -- "$cur")) ;;
+    info|status) COMPREPLY=($(compgen -W "--json" -- "$cur")) ;;
     perf) COMPREPLY=($(compgen -W "--json --check" -- "$cur")) ;;
     why)
       if [ "$COMP_CWORD" -eq 2 ]; then

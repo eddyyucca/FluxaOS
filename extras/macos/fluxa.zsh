@@ -23,11 +23,13 @@ PROMPT='%B%F{cyan}%n%f%b%F{8}@%f%F{magenta}%m%f %F{yellow}%~%f%F{8}$(__fluxa_git
 RPROMPT='%F{8}%*%f'
 
 # Animasi Nova galaxy + detail Mac saat membuka tab/jendela (sekali per sesi, bukan di subshell).
+# Animasi berjalan terus sampai tombol apa saja ditekan.
 # FLUXA_ANIM=0 di ~/.zshrc (sebelum blok fluxa) untuk shuriken statis tanpa animasi.
 if [[ -z ${FLUXA_FETCH_DONE:-} && -t 1 && -r $FLUXA_HOME/cli/bin/flux ]]; then
   export FLUXA_FETCH_DONE=1
   if [[ ${FLUXA_ANIM:-1} == 1 ]]; then
-    python3 "$FLUXA_HOME/cli/bin/flux" fetch --anim 2>/dev/null
+    # Galaksi berjalan terus sampai tombol apa saja ditekan, lalu prompt muncul
+    python3 "$FLUXA_HOME/cli/bin/flux" fetch --anim --until-key 2>/dev/null
   else
     python3 "$FLUXA_HOME/cli/bin/flux" fetch 2>/dev/null
   fi

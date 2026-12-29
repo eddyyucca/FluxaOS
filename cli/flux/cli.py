@@ -288,7 +288,8 @@ def cmd_fetch(args):
         right = fetch.right_lines()
         width = 34 + 3 + max(len(galaxy.strip_ansi(l)) for l in right)
         if galaxy.can_animate() and ui.width_cols() >= width:
-            galaxy.play(right, duration=args.duration)
+            galaxy.play(right, duration=args.duration, until_key=args.until_key,
+                        hint=T("tekan tombol apa saja untuk mulai", "press any key to start"))
             return 0
     print(fetch.render())
     return 0
@@ -711,7 +712,8 @@ def cmd_net_watch(args):
 def cmd_banner(args):
     from . import galaxy
     if not args.static and galaxy.can_animate() and ui.width_cols() >= 78:
-        galaxy.play(ui.banner_text(__version__, VENDOR, SITE, DOWNLOAD), loop=args.loop)
+        galaxy.play(ui.banner_text(__version__, VENDOR, SITE, DOWNLOAD), loop=args.loop,
+                    hint=T("Ctrl-C untuk berhenti", "Ctrl-C to stop") if args.loop else None)
         return 0
     print(ui.banner(__version__, VENDOR, SITE, DOWNLOAD))
     return 0
@@ -1018,6 +1020,8 @@ def build_parser():
     fe.add_argument("--anim", action="store_true", help=T("dengan animasi Nova galaxy (hanya di terminal interaktif)",
                                                           "with the Nova galaxy animation (interactive terminals only)"))
     fe.add_argument("--duration", type=float, default=2.4, help=T("lama animasi (detik)", "animation length (seconds)"))
+    fe.add_argument("--until-key", action="store_true", help=T("animasi berjalan terus sampai tombol ditekan",
+                                                               "keep animating until a key is pressed"))
     fe.set_defaults(func=cmd_fetch)
 
     wy = sub.add_parser("why", help=T("telusuri penyebab: flux why :5432 | ssh | ram | pid:1234",
