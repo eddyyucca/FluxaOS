@@ -3,6 +3,7 @@
 Menghormati NO_COLOR, FORCE_COLOR, dan otomatis mati bila output bukan TTY
 (aman untuk pipe, CI, dan skrip). Tanpa dependensi eksternal.
 """
+import functools
 import os
 import re
 import sys
@@ -92,11 +93,13 @@ def color_mode():
     return "256"
 
 
+@functools.lru_cache(maxsize=4096)
 def _nearest16(rgb):
     i = min(range(16), key=lambda k: sum((a - b) ** 2 for a, b in zip(rgb, PALETTE16[k])))
     return i
 
 
+@functools.lru_cache(maxsize=4096)
 def _nearest256(rgb):
     def q(v):
         return 0 if v < 48 else 1 if v < 115 else (v - 35) // 40

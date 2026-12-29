@@ -711,6 +711,12 @@ def cmd_net_watch(args):
 
 def cmd_banner(args):
     from . import galaxy
+    if args.pane:
+        if not sys.stdout.isatty():
+            print(ui.banner(__version__, VENDOR, SITE, DOWNLOAD))
+            return 0
+        return galaxy.play_pane(lambda cols: ui.banner_text(
+            __version__, VENDOR, SITE, DOWNLOAD, big=cols >= 34 + 3 + ui.BIG_LOGO_WIDTH + 2))
     if not args.static and galaxy.can_animate() and ui.width_cols() >= 78:
         galaxy.play(ui.banner_text(__version__, VENDOR, SITE, DOWNLOAD), loop=args.loop,
                     hint=T("Ctrl-C untuk berhenti", "Ctrl-C to stop") if args.loop else None)
@@ -948,6 +954,8 @@ def build_parser():
     b = sub.add_parser("banner", help=T("tampilkan logo Fluxa OS (animasi)", "show the Fluxa OS logo (animated)"))
     b.add_argument("--static", action="store_true", help=T("tanpa animasi", "no animation"))
     b.add_argument("--loop", action="store_true", help=T("galaksi terus berputar sampai Ctrl-C", "keep the galaxy spinning until Ctrl-C"))
+    b.add_argument("--pane", action="store_true", help=T("mode panel tanpa henti (mis. panel atas tmux)",
+                                                         "endless panel mode (e.g. a tmux top pane)"))
     b.set_defaults(func=cmd_banner)
 
     i = sub.add_parser("info", help=T("ringkasan sistem", "system summary"))

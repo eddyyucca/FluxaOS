@@ -208,6 +208,47 @@ def play(text_lines=(), duration=3.2, fps=24, loop=False, until_key=False, hint=
         out.flush()
 
 
+def play_pane(text_fn, fps=15, out=None):
+    """Mode panel (mis. panel atas tmux): animasi tanpa henti, selalu digambar dari pojok kiri atas,
+    di tengah panel secara horizontal, dibersihkan ulang saat ukuran panel berubah. Ctrl-C untuk berhenti."""
+    import shutil
+    import signal
+    out = out or sys.stdout
+    g = Galaxy()
+    resized = {"flag": True}
+    try:
+        signal.signal(signal.SIGWINCH, lambda *_: resized.update(flag=True))
+    except (ValueError, AttributeError):
+        pass
+    t0 = time.monotonic()
+    text_cache = {}
+    try:
+        out.write("\033[?25l")
+        while True:
+            t = time.monotonic() - t0
+            cols, rows = shutil.get_terminal_size((80, 18))
+            if resized["flag"]:
+                out.write("\033[2J")
+                resized["flag"] = False
+            art = g.render(g.frame(t, 3.2, idle_spin=True))
+            if cols not in text_cache:                   # teks hanya berubah bila lebar panel berubah
+                text_cache[cols] = text_fn(cols)
+            text = text_cache[cols] if t > 3.2 * 0.75 else []
+            lines = ui.side_by_side(art, text, gap=3, left_width=g.cols) if text else art
+            width = max((len(strip_ansi(l)) for l in lines), default=0)
+            pad = " " * max(0, (cols - width) // 2)
+            top = max(0, (rows - len(lines)) // 2)
+            out.write("\033[H" + "\033[K\n" * top
+                      + "".join(f"\033[K{pad}{l}\n" for l in lines[: max(rows - top - 1, 1)]) + "\033[J")
+            out.flush()
+            time.sleep(1 / fps)
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        out.write("\033[?25h")
+        out.flush()
+
+
 def static(text_lines=()):
     """Frame akhir tanpa animasi (untuk non-TTY)."""
     g = Galaxy()

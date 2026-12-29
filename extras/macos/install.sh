@@ -5,6 +5,9 @@ set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 STAMP=$(date +%Y%m%d-%H%M%S)
 
+# 0. tmux untuk panel animasi tanpa henti (opsional; tanpa tmux, animasi berhenti saat tombol ditekan)
+command -v tmux >/dev/null || { command -v brew >/dev/null && brew install tmux; } || true
+
 # 1. Profil Terminal.app
 PROFILE="$HOME/Library/Application Support/Fluxa/Fluxa.terminal"
 mkdir -p "$(dirname "$PROFILE")"

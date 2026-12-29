@@ -112,6 +112,10 @@ extras/macos/install.sh     # backup ~/.zshrc, impor profil "Fluxa", jadikan def
 extras/macos/uninstall.sh   # kembalikan profil sebelumnya dan hapus blok fluxa dari ~/.zshrc
 ```
 
+Di Terminal.app, setiap tab baru terbuka sebagai **tmux** dengan panel atas berisi animasi Nova galaxy yang
+**berputar tanpa henti** (`flux banner --pane`, ±5% satu core) dan shell di panel bawah. `Ctrl-b g` menyembunyikan
+atau menampilkan panel galaksi; `exit` menutup tab. Tanpa panel: `FLUXA_TMUX=0` di `~/.zshrc` sebelum blok fluxa.
+
 `flux` memilih mode warna otomatis: truecolor bila terminal mengumumkannya (iTerm2, VS Code, Ghostty, ...),
 16 warna di Terminal.app dan konsol Linux (palet profil Fluxa membuatnya tetap warna brand), 256 warna
 selain itu. Paksa dengan `FLUX_COLOR=truecolor|256|16`.
